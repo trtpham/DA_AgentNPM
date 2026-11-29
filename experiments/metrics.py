@@ -15,7 +15,7 @@ CLASSES = ("benign", "suspicious", "malicious")
 
 
 def _prediction(result: dict, source: str) -> str:
-    if source == "guarddog":
+    if source in ("guarddog", "npm_audit"):  # npm audit results use the same {ok, data.issues} shape
         if not result.get("ok") or result.get("data") is None:
             return "error"
         return "malicious" if result["data"]["issues"] else "benign"
@@ -85,7 +85,7 @@ def load_results(directory: Path, unreadable: list[str] | None = None) -> list[d
     in `unreadable` instead of stopping the whole scoring."""
     results = []
     for path in sorted(directory.glob("*.json")):
-        if path.name in ("run_meta.json", "guarddog_meta.json"):
+        if path.name in ("run_meta.json", "guarddog_meta.json", "npm_audit_meta.json"):
             continue
         try:
             from experiments.encoding import decode_fields

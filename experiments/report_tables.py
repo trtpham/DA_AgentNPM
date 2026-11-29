@@ -76,13 +76,17 @@ def guarddog_row(directory: Path, labels: list[dict]) -> dict:
     return {"name": "GuardDog", "metrics": score(load_results(directory, []), labels, "guarddog")}
 
 
-def markdown(agents: list[dict], guarddog: dict | None) -> str:
+def npm_audit_row(directory: Path, labels: list[dict]) -> dict:
+    return {"name": "npm audit", "metrics": score(load_results(directory, []), labels, "npm_audit")}
+
+
+def markdown(agents: list[dict], guarddog: dict | None, baselines: tuple[dict, ...] = ()) -> str:
     out = ["## Bảng: Độ chính xác", "",
            "| Cấu hình | OSV | Precision | Recall | F1 | FPR | Độc bị approve | Tỉ lệ review | JSON hợp lệ | Số gói |",
            "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |"]
-    if guarddog:
-        m = guarddog["metrics"]
-        out.append(f"| GuardDog | — | {_fmt(m['precision'])} | {_fmt(m['recall'])} | {_fmt(m['f1'])} | "
+    for baseline in ((guarddog,) if guarddog else ()) + tuple(baselines):
+        m = baseline["metrics"]
+        out.append(f"| {baseline['name']} | — | {_fmt(m['precision'])} | {_fmt(m['recall'])} | {_fmt(m['f1'])} | "
                    f"{_fmt(m['fpr'])} | — | — | — | {m['scored']} |")
     for row in agents:
         m = row["metrics"]
@@ -113,13 +117,15 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Build the chapter 4 tables from finished runs")
     parser.add_argument("runs", nargs="+", type=Path, help="reports/<run_id> of agent runs")
     parser.add_argument("--guarddog", type=Path, help="reports/<run_id>/guarddog")
+    parser.add_argument("--npm-audit", type=Path, help="reports/<run_id>/npm-audit (experiments.baseline_npm_audit)")
     parser.add_argument("--labels", type=Path, default=Path("data/labels-v1.csv"))
     parser.add_argument("--split", choices=("dev", "test"))
     parser.add_argument("--out", type=Path)
     args = parser.parse_args()
     labels = [row for row in load_labels(args.labels) if not args.split or row["split"] == args.split]
     text = markdown([agent_row(run, labels) for run in args.runs],
-                    guarddog_row(args.guarddog, labels) if args.guarddog else None)
+                    guarddog_row(args.guarddog, labels) if args.guarddog else None,
+                    (npm_audit_row(args.npm_audit, labels),) if args.npm_audit else ())
     if args.out:
         args.out.write_text(text, encoding="utf-8")
     print(text)
