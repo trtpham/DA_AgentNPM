@@ -372,7 +372,7 @@ def main() -> None:
     parser.add_argument("run_id", nargs="?")
     parser.add_argument("variant", nargs="?")
     parser.add_argument("--labels", type=Path, default=Path("data/labels-v1.csv"))
-    parser.add_argument("--split", choices=("dev", "test"))
+    parser.add_argument("--split", choices=("train", "dev", "test"))
     parser.add_argument("--limit", type=int)
     parser.add_argument("--package", action="append", default=[],
                         help="public npm package (name or name@version) to inspect inside disposable container")
