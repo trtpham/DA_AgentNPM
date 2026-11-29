@@ -384,7 +384,12 @@ def main() -> None:
                         help="with an A-*-XS config: sandbox results recorded by experiments.sandbox_batch")
     parser.add_argument("--inside", action="store_true", help=argparse.SUPPRESS)
     parser.add_argument("--prepare", action="store_true", help=argparse.SUPPRESS)
+    parser.add_argument("--batch-size", type=int, default=BATCH,
+                        help="packages per container (each container may run 7200 s); 1 for very slow packages")
     args = parser.parse_args()
+    if not 1 <= args.batch_size <= 50:
+        parser.error("--batch-size must be 1-50")
+    globals()["BATCH"] = args.batch_size  # read by the chunk loops at call time
     if args.inside:
         sys.path.insert(0, "/app")
         handler = inside_prepare if args.prepare else inside_guarddog if args.guarddog else inside

@@ -1,3 +1,4 @@
+from experiments.encoding import decode_fields
 import csv
 import json
 from pathlib import Path
@@ -138,7 +139,9 @@ def test_extract_sft_filters_splits_labels_evidence_and_blinds(tmp_path):
 
     lines = [json.loads(line) for line in out_path.read_text(encoding="utf-8").splitlines() if line.strip()]
     assert len(lines) == 1
-    rec = lines[0]
+    assert "messages" not in lines[0] and lines[0]["sample_encoding"] == "base64-json"
+    assert "secret-leak" not in out_path.read_text(encoding="utf-8").replace("secret-leak-pkg@1.0.0", "")
+    rec = {**lines[0], **decode_fields(lines[0])["sample"]}
     assert rec["split"] == "train"
     assert rec["package"] == "secret-leak-pkg@1.0.0"
     roles = [m["role"] for m in rec["messages"]]

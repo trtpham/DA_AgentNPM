@@ -6,6 +6,8 @@ Strict rules (KE_HOACH_TUAN_7_9 §4.3 & BAN_GIAO T5):
   behavior has `exists is True`.
 - Trace text is decoded in memory only via `decode_fields` / `read_events` and blinded
   with `BLIND_ALIAS` so the trained model matches inference blinding (`A-SLM-X`).
+- The conversation holds package text, so it is written base64-encoded (`sample_b64` +
+  `sample_encoding`, see experiments.encoding); the trainer decodes it in memory only.
 """
 
 import argparse
@@ -16,7 +18,7 @@ from pathlib import Path
 from agent.run import DEFAULT_TOOLS, EXPLORE_HINT, SYSTEM, tool_schemas
 from agent.semantics import BLIND_ALIAS, blind_text
 from experiments.dataset import load_labels
-from experiments.encoding import decode_fields, read_events
+from experiments.encoding import _encode_into, decode_fields, read_events
 from experiments.run_batch import load_config
 
 
@@ -277,15 +279,17 @@ def extract_sft_dataset(
         if sample is None:
             skipped["empty_conversation"] += 1
             continue
-        records.append({
+        record = {
             "id": row["id"],
             "package": pkg_id,
             "label": row["label"],
             "cluster": row["cluster"],
             "split": "train",
             "source_run": run_dir.name,
-            **sample,
-        })
+            "turns": len(sample["messages"]),
+        }
+        _encode_into(record, "sample", sample)  # package text never lands on disk in plain form
+        records.append(record)
 
     output_path.parent.mkdir(parents=True, exist_ok=True)
     tmp_path = output_path.with_suffix(output_path.suffix + ".tmp")
