@@ -110,7 +110,7 @@ Trong 141 gói rà kỹ được, **10 gói (7,1%)** bị gán nhầm “lành�
 
 ### 4.3. Cải thiện mô hình nhỏ: QLoRA `Qwen3.5-0.8B`
 
-**Đo 10 bước thật** trong môi trường riêng `D:\.venv-qlora` (Python 3.12, PyTorch CUDA, `transformers`, `peft`, `bitsandbytes`, `trl`), cấu hình NF4 + double quant, `r=16`, `alpha=32`, `PagedAdamW8bit`, batch 1, cross-entropy chia lát 128 token để không dựng đủ ma trận logits của từ vựng 248.320 token:
+**Đo 10 bước thật** trong môi trường riêng `D:\DACN\_MoiTruong\venv-qlora` (Python 3.12, PyTorch CUDA, `transformers`, `peft`, `bitsandbytes`, `trl`), cấu hình NF4 + double quant, `r=16`, `alpha=32`, `PagedAdamW8bit`, batch 1, cross-entropy chia lát 128 token để không dựng đủ ma trận logits của từ vựng 248.320 token:
 
 | Mô hình | Độ dài chuỗi | Kết quả 10 bước | VRAM đỉnh (MiB) | Giây/bước |
 | --- | ---: | --- | ---: | ---: |

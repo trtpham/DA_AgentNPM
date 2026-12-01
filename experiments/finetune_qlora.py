@@ -2,9 +2,9 @@
 
 Runs in the separate training venv, not the repo's Python, and imports nothing from the repo:
 
-    $env:HF_HOME="D:\\.hf-cache"
-    D:\\.venv-qlora\\Scripts\\python.exe -I experiments\\finetune_qlora.py train --data data\\sft\\train-v21.jsonl --out D:\\.qlora-out\\a-tlm-ft
-    D:\\.venv-qlora\\Scripts\\python.exe -I experiments\\finetune_qlora.py merge --out D:\\.qlora-out\\a-tlm-ft
+    $env:HF_HOME="D:\\DACN\\_MoiTruong\\hf-cache"
+    D:\\DACN\\_MoiTruong\\venv-qlora\\Scripts\\python.exe -I experiments\\finetune_qlora.py train --data data\\sft\\train-v21.jsonl --out D:\\DACN\\_MoiTruong\\qlora-out\\a-tlm-ft
+    D:\\DACN\\_MoiTruong\\venv-qlora\\Scripts\\python.exe -I experiments\\finetune_qlora.py merge --out D:\\DACN\\_MoiTruong\\qlora-out\\a-tlm-ft
 
 Settings follow the 10-step measurement in docs/ke-hoach/KHA_THI_QLORA_4B.md section 7: NF4 + double
 quant, r=16, alpha=32, PagedAdamW8bit, batch 1, gradient checkpointing, lm_head kept in bf16 and a
