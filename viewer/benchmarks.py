@@ -247,7 +247,8 @@ def _load_sweeps(reports_root: Path) -> list[dict]:
 def _load_datasets(data_dir: Path) -> list[dict]:
     specs = (
         ("labels-v1", data_dir / "labels-v1.csv", "Đã đóng băng (15/11)"),
-        ("labels-v2", data_dir / "labels-v2.csv", "Đã đóng băng"),
+        ("labels-v2", data_dir / "labels-v2.csv", "Đã đóng băng (28/11)"),
+        ("labels-v2.1", data_dir / "labels-v2.1.csv", "Đã đóng băng (29/11), dùng cho dev/test"),
         ("labels-v2-draft", data_dir / "labels-v2-draft.csv", "Bản nháp pha 1 (chưa đóng băng)"),
     )
     out = []

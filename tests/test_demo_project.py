@@ -17,11 +17,14 @@ def test_build_project_hides_one_hooked_stealer_among_tiers(tmp_path):
 
 def test_step_lines_number_calls_and_hide_package_argument():
     events = [{"type": "run_start"},
+              {"type": "tool_call", "tool": "read_manifest", "args": {"package": "x"}},
+              {"type": "tool_result", "tool": "read_manifest", "ok": True, "summary": "OK"},
               {"type": "tool_call", "tool": "read_file", "args": {"package": "x", "file": "a.js"}},
               {"type": "tool_result", "tool": "read_file", "ok": True, "summary": "12 lines"},
               {"type": "tool_call", "tool": "read_manifest", "args": {"package": "x"}},
               {"type": "tool_result", "tool": "read_manifest", "ok": False, "error": "bad"}]
-    lines = step_lines(events)
+    lines = step_lines(events)[2:]
+    assert step_lines(events)[0].strip() == "chuẩn bị: read_manifest()"
     assert lines[0].strip().startswith("bước  1: read_file") and "package" not in lines[0]
     assert "ok: 12 lines" in lines[1] and lines[2].strip() == "bước  2: read_manifest()"
     assert "lỗi: bad" in lines[3]
@@ -35,3 +38,12 @@ def test_verdict_lines_show_rule_behaviour_location_and_dry_run_command():
               "planned_command": ["npm", "deny-scripts", "sim-build-flagz@1.4.3"]}
     text = "\n".join(verdict_lines(result))
     assert "luật R6" in text and "configure.js:3-9" in text and "dry-run" in text
+
+
+def test_step_lines_marks_program_evidence_checks_apart_from_model_steps():
+    events = [{"type": "tool_call", "tool": "read_file", "args": {"file": "a.js"}},
+              {"type": "tool_result", "tool": "read_file", "ok": True, "summary": "OK"},
+              {"type": "tool_call", "tool": "read_file", "args": {"file": "a.js", "start": 4, "end": 4}},
+              {"type": "tool_result", "tool": "read_file", "ok": True, "summary": "Evidence check"}]
+    lines = step_lines(events)
+    assert len(lines) == 3 and "bước  1" in lines[0] and "a.js:4" in lines[2] and "bước  2" not in "".join(lines)

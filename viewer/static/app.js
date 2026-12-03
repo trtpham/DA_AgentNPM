@@ -1698,7 +1698,7 @@ async function renderBenchmarks() {
   const zeroMalCount = agentRows.filter((r) => r.malicious_approved === 0).length;
   const spTotal = data.sandbox?.splits?.total;
   const ds1 = (data.datasets || []).find((d) => d.name === 'labels-v1');
-  const ds2 = (data.datasets || []).find((d) => d.name === 'labels-v2-draft' || d.name === 'labels-v2');
+  const ds2 = ['labels-v2.1', 'labels-v2', 'labels-v2-draft'].map((n) => (data.datasets || []).find((d) => d.name === n)).find(Boolean);
 
   // Top 4-KPI summary strip
   const kpis = el('div', 'bench-kpis');
@@ -2187,7 +2187,7 @@ async function renderBenchmarks() {
 
       const dsList = data.datasets || [];
       const dsCard = el('section', 'panel-card');
-      dsCard.append(el('h2', 'card-title', '6B. Thống kê bộ nhãn (labels-v1 & labels-v2-draft)'));
+      dsCard.append(el('h2', 'card-title', '6B. Thống kê bộ nhãn (labels-v1, labels-v2, labels-v2.1)'));
       if (dsList.length) {
         const cards = el('div', 'ds-cards');
         for (const d of dsList) {

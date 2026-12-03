@@ -18,7 +18,7 @@
 | So sánh với công cụ có sẵn | Thêm baseline **npm audit** (`experiments/baseline_npm_audit.py`): hỏi đúng API cảnh báo mà `npm audit` dùng, chỉ gửi tên@phiên_bản, không cài gói | Trên test v1: npm audit F1 **0,773**, Recall **0,642**; agent A-LLM bắt được **53/57** gói npm audit bỏ sót (mục 4.5) |
 | Phân tích ca sai, vì sao mô hình nhỏ thua | Script `experiments/error_analysis.py` gom gói bỏ sót/báo nhầm theo nhóm hành vi và luật quyết định, so 9B–4B–0.8B trên cùng gói | Mô hình nhỏ thua chủ yếu ở **gói lành**: báo nhầm 60 → 91 → 126; 0.8B có 79/126 ca do không nộp được bằng chứng hợp lệ (mục 4.5) |
 | Cải thiện mô hình nhỏ bằng fine-tune (góp ý 2) | Dựng môi trường QLoRA riêng trên ổ `D:`, đo 10 bước thật; chạy A-LLM-X trên 702 gói train v2 để sinh trace; lọc 220 trace đúng nhãn có bằng chứng; fine-tune QLoRA `Qwen3.5-0.8B` | Fine-tune xong 2 epoch trên **208** mẫu, loss TB **0,585 → 0,352**, VRAM đỉnh **3,3 GB**; chưa đánh giá trên dev (mục 4.3) |
-| Demo quét trọn một dự án | Script `experiments/demo_project.py`: dựng dự án `demo-shop` 4 gói từ gói mô phỏng, lọc gói không có hook, agent điều tra từng gói còn lại và in từng bước gọi công cụ | Có kịch bản và test; chạy với mô hình thật ở buổi báo cáo (mục 4.6) |
+| Demo quét trọn một dự án | Script `experiments/demo_project.py`: dựng dự án `demo-shop` 4 gói từ gói mô phỏng, lọc gói không có hook, agent điều tra từng gói còn lại và in từng bước gọi công cụ | Chạy thật với A-LLM-X: chặn đúng gói đánh cắp biến môi trường (R6, 26,2 giây), cho phép gói lành, chuyển người xem gói `node-gyp` (mục 4.6) |
 | Kiểm thử toàn repo | `py -3.14 -m pytest -q` và `node --test tests/js/*.test.mjs` | **393 passed, 18 skipped** (Docker giữ skip khi chưa bật cờ); JS **35/35 passed** |
 
 ### 1.2. Đối chiếu hai góp ý trọng tâm của thầy sau tuần 6
@@ -190,6 +190,19 @@ Sandbox **không bắt thêm gói nào**; 16/18 gói lành mất quyền tự đ
 3. Agent điều tra 3 gói có hook; màn hình in từng bước gọi công cụ và kết quả rút gọn, trình xem trace cập nhật trực tiếp.
 4. In nhãn, luật quyết định, hành vi kèm file:dòng và lệnh `npm deny-scripts` / `approve-scripts` ở chế độ chỉ in ra. Cờ `--replay` phát lại khi máy chiếu yếu.
 
+| Gói | Hook | Kết luận | Luật | Bằng chứng | Thời gian |
+| --- | --- | --- | --- | --- | --- |
+| `sim-http-client@7.1.0` | không | cho qua ở tầng 0 | — | — | — |
+| `sim-build-flagz@1.4.3` | postinstall | **độc · chặn** | R6 | `configure.js:4` đọc secret, `:8` gửi HTTPS POST | 26,2 giây |
+| `sim-cache-warm@4.2.0` | postinstall | lành · cho phép | R7 | `warm.js:7` ghi bộ đệm trong thư mục gói | 9,3 giây |
+| `sim-crc-native@1.2.0` | install | đáng ngờ · chuyển người xem | R8 | `package.json:7` chạy `node-gyp rebuild` | 10,9 giây |
+
+**Hình 7–8.** Kết quả quét dự án `demo-shop` in ra màn hình (bước chuẩn bị, từng bước gọi công cụ, chương trình kiểm lại bằng chứng, kết luận) và trình xem trace của gói bị chặn.
+
+![Kết quả quét dự án demo-shop](../hinh-anh/tuan-07-demo-du-an-terminal.png)
+
+![Trình xem trace gói bị chặn trong demo](../hinh-anh/tuan-07-demo-du-an-viewer.jpg)
+
 ## 5. Vướng mắc
 
 | Vướng mắc | Mức độ | Hướng xử lý |
@@ -209,4 +222,4 @@ Sandbox **không bắt thêm gói nào**; 16/18 gói lành mất quyền tự đ
 | Khóa ngưỡng trên dev v2.1 rồi chạy test v2.1 (348 gói, có 50 gói sau mốc thời gian) | PO duyệt Gate khóa ngưỡng | Kết quả trên mã độc 2025–2026 và mã độc ra đời sau mô hình |
 | Chạy các cấu hình chính, GuardDog và npm audit trên v2.1 | GPU rảnh | Bảng so sánh trên tập dữ liệu mới |
 | Khóa ngưỡng `-XS`, chạy test; chạy lại sandbox trong VM | PO duyệt và thao tác VM | Bảng có/không sandbox trên test |
-| Chạy demo quét dự án với mô hình thật, chụp ảnh đưa vào báo cáo | Buổi tập demo | Kịch bản demo trọn vẹn |
+| Demo thêm một dự án có gói độc dùng mã hóa/làm rối và câu lừa | Gói mô phỏng mới | Demo khó hơn cho buổi bảo vệ |
