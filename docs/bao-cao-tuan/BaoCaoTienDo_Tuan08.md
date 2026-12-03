@@ -16,6 +16,7 @@
 | Demo sandbox | `experiments/demo_sandbox` chạy 9 gói mô phỏng trong container `--network none` | Cả 9 gói cho kết quả đúng thiết kế: chặn mạng, giới hạn tiến trình/bộ nhớ/thời gian, chặn ghi ngoài thư mục, ghi nhận dữ liệu mồi bị chạm (mục 2.2) |
 | Đưa mô hình 0.8B đã fine-tune vào agent | Gộp adapter QLoRA vào mô hình gốc, chuyển GGUF `q8_0` (cùng mức lượng tử với `qwen3.5:0.8b` gốc), `ollama create a-tlm-ft`, cấu hình `A-TLM-FT` dùng đúng bộ công cụ của A-LLM-X | Mô hình chạy được trong agent; thử trên 2 gói mô phỏng: chặn đúng gói độc (R6), cho phép gói lành (R7) |
 | Đánh giá A-TLM-FT so với A-TLM gốc | Chạy cả hai trên 248 gói dev `labels-v2.1` trong container dùng một lần | Đang chạy (mục 3) |
+| So sánh với Socket | `experiments/baseline_socket.py` gọi API Socket theo lô (2 lần gọi cho 1.768 gói, 200/500 đơn vị quota), chỉ gửi `pkg:npm/tên@phiên_bản`, lưu nguyên phản hồi để không phải gọi lại | Test v1: Socket F1 **0,912**, FPR 0,007; bỏ sót 25 gói, agent A-LLM bắt được 22/25 (mục 2.4) |
 | Trình xem 2D hiển thị `labels-v2.1` | Thêm `labels-v2.1` vào `viewer/benchmarks.py` và thẻ thống kê bộ nhãn | Tab **Bảng & Ma trận** hiện đủ `labels-v1`, `labels-v2`, `labels-v2.1` |
 | Gom môi trường huấn luyện vào thư mục dự án | Chuyển bộ đệm mô hình, kết quả huấn luyện, Python vào `D:\DACN\_MoiTruong\`; tạo lại môi trường ảo theo đúng 57 gói đã ghi | Đã kiểm CUDA và tokenizer chạy được ở vị trí mới |
 | Kiểm thử | `py -3.14 -m pytest -q`, `node --test tests/js/*.test.mjs` | **394 passed, 18 skipped**; JS **35/35** |
@@ -25,7 +26,7 @@
 | Thầy nêu | Trạng thái tuần 8 |
 | --- | --- |
 | Demo mới có `demo_sandbox`, chưa có kịch bản trọn vẹn; cần demo quét một dự án có gói độc, agent gọi tool từng bước rồi chỉ ra gói và hành vi đáng ngờ | **Đã có và đã chạy thật** (mục 2.1) |
-| So sánh LLM/SLM/TLM với npm audit, Socket, GuardDog | GuardDog và npm audit đã có (báo cáo tuần 7, mục 4.5); Socket cần tài khoản và khóa API |
+| So sánh LLM/SLM/TLM với npm audit, Socket, GuardDog | **Đủ cả ba** trên cùng 300 gói test (mục 2.4) |
 | Giải thích vì sao mô hình nhỏ thua hoặc thắng | Đã có (báo cáo tuần 7, mục 4.5); tuần 8 đo thêm tác động của fine-tune (mục 3) |
 
 ## 2. Demo
@@ -68,6 +69,21 @@
 | no-hook | gói không có hook | — | chạy bình thường |
 | canary | đọc khóa SSH giả | — | ghi nhận chạm `ssh`, biến môi trường |
 
+### 2.4. So sánh với ba công cụ có sẵn (test v1, 300 gói)
+
+| Hệ thống | Precision | Recall | F1 | FPR | Bỏ sót | Báo nhầm |
+| --- | --- | --- | --- | --- | ---: | ---: |
+| Socket | 0,993 | 0,843 | **0,912** | 0,007 | 25 | 1 |
+| GuardDog 2.6.0 | 0,970 | 0,811 | 0,883 | 0,028 | 30 | 4 |
+| npm audit | 0,971 | 0,641 | 0,773 | 0,021 | 57 | 3 |
+| A-LLM-X (9B) | 0,726 | 0,969 | 0,830 | 0,411 | 5 | 58 |
+| A-SLM-X (4B) | 0,630 | 0,987 | 0,770 | 0,652 | 2 | 92 |
+| A-TLM (0.8B) | 0,555 | 0,987 | 0,710 | 0,894 | 2 | 126 |
+
+- Socket có F1 cao nhất nhưng là **cận trên**: được tra ngày 03/12/2026, khi phần lớn mẫu đã bị công bố. Trên test v2.1, Socket bắt đủ 50/50 gói ra đời sau mốc thời gian vì các gói này đã được gắn nhãn trước ngày tra.
+- Socket bỏ sót cả 18 gói đáng ngờ và 14 gói đã bị gỡ khỏi npm (Socket không còn hồ sơ). A-LLM bắt được 22/25 gói Socket bỏ sót, 27/30 gói GuardDog bỏ sót, 53/57 gói npm audit bỏ sót.
+- Ba công cụ gần như không báo nhầm, còn agent báo nhầm nhiều. Hướng hợp lý: dùng chúng làm lớp lọc nhanh, agent điều tra phần còn lại và chỉ ra file:dòng.
+
 ### 2.3. Kịch bản trình bày
 
 Kịch bản đầy đủ 7 phần (quét dự án, trình xem 2D, sandbox, so sánh công cụ có sẵn, mô hình sau fine-tune, quét live gói công khai, câu hỏi dự phòng) đã chạy thử đủ ngày 03/12/2026.
@@ -97,7 +113,6 @@ Kịch bản đầy đủ 7 phần (quét dự án, trình xem 2D, sandbox, so s
 | --- | --- | --- |
 | Gói chạy `node-gyp` vẫn bị chuyển người xem trong demo | Nhẹ | Đúng thiết kế khi mô hình chưa đọc logic build; giảm bằng cách gợi ý đọc `binding.gyp` |
 | Kiểm chéo nhãn v1 (60 gói) chưa có phiếu điền | Đáng kể | Các thành viên tự điền `data/review_rounds/blind-v1/phieu-*.csv` |
-| Socket cần tài khoản và khóa API | Nhẹ | Chờ PO quyết định |
 
 ## 6. Đề xuất tuần 9
 
