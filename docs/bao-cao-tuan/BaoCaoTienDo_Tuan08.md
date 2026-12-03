@@ -1,52 +1,108 @@
-# Báo cáo tiến độ tuần 08 — Đóng băng labels-v2, sửa sandbox và fine-tune mô hình 4B (Kế hoạch công việc)
+# Báo cáo tiến độ tuần 08 — Agent kiểm tra gói npm
 
 **Thành viên:** Lê Đặng Thiên Phước · Phạm Minh Triết · Nguyễn Đình Thiên
 
-**Giai đoạn:** Đóng băng bộ dữ liệu mới, sửa lỗi sandbox, đánh giá `-XS` và huấn luyện `A-SLM-FT` · **Thời gian dự kiến:** 30/11–06/12/2026 · **Trạng thái:** Bản soạn sẵn kế hoạch tuần 8 (`Chưa chạy`, các ô kết quả sẽ điền bằng số đo thật sau khi thực hiện)
+**Giai đoạn:** Demo trọn vẹn và đánh giá mô hình nhỏ sau fine-tune · **Thời gian:** 30/11–06/12/2026 · **Ngày cập nhật:** 03/12/2026 · **Nghiệm thu:** TV2 Phạm Minh Triết (PO)
 
-> Ghi chú quy trình: mọi thay đổi mã nguồn (`sandbox/`, cấu hình ngưỡng, cài môi trường QLoRA, đóng băng nhãn) chỉ thực hiện sau khi PO mở Gate tương ứng.
+> Mọi số trong báo cáo lấy từ lần chạy thật, lưu trong `reports/` và `data/`. Các việc đóng băng `labels-v2.1`, sửa sandbox, sinh trace train và fine-tune đã xong cuối tuần 7 (xem báo cáo tuần 7).
 
-## 1. Nội dung công việc dự kiến trong tuần 8
+## 1. Nội dung buổi báo cáo tuần
 
-### 1.1. Danh sách đầu việc: đã làm gì → làm thế nào → kết quả kỳ vọng
+### 1.1. Tóm tắt: đã làm gì, làm thế nào, kết quả
 
-| STT | Đầu việc | Cách thực hiện dự kiến | Kết quả kỳ vọng (DoD) | Trạng thái |
-| --- | --- | --- | --- | --- |
-| 1 | **Đóng băng bộ dữ liệu `labels-v2`** | Rà lại thống kê [README-v2-draft.md](../../data/README-v2-draft.md), PO duyệt Gate đóng băng → tạo `data/labels-v2.csv` (~1.411–1.500 gói) và `data/labels-v2-review.csv` kèm phiếu mù thêm 60 gói lành v2 | Bộ nhãn `v2` khóa hàm băm, chia `train/dev/test` không rò rỉ cụm, lưu `time_split` | `Chưa thực hiện` |
-| 2 | **Hoàn tất kiểm chéo mù `labels-v1`** | 3 thành viên điền độc lập `data/review_rounds/blind-v1/phieu-*.csv` từ trang bằng chứng mù, sau đó chạy `py -3.14 -m data.scripts.blind_review score` | Bảng tỉ lệ đồng ý và hệ số kappa ghi nhận vào báo cáo | `Chưa thực hiện` |
-| 3 | **Sửa sandbox nhóm A (22 gói) và nhóm F (11 gói)** | Mở Gate `sandbox/`: tách bộ nhớ đệm npm khỏi `/tmp` 64 MB sang volume/tmpfs riêng ~512 MB (`noexec`), giữ nguyên mọi cờ cách ly; ghi thêm `npm error code` và vài dòng stderr lọc cho nhóm F; chạy lại test Docker rồi thao tác `--retry-failed` trong VM Ubuntu cho `sbx-dev-v1b`, `sbx-test-v1b` | Test Docker qua hết; độ phủ sandbox trên v1 tăng so với 86,6%, không còn ca thiếu không rõ nguyên nhân | `Chưa thực hiện` |
-| 4 | **Chạy và khóa cấu hình có sandbox (`-XS`) trên `labels-v1`** | Chạy `experiments.run_isolated dev-v1-a-llm-xs A-LLM-XS --labels data/labels-v1.csv --split dev --sandbox-results reports/sbx-dev-v1b/sandbox` → quét ngưỡng (`threshold_sweep.py`) → PO duyệt Gate khóa ngưỡng → chạy `test` v1 một lần | Bảng so sánh `A-LLM-X` và `A-LLM-XS` (P/R/F1/FPR, số gói bị R1/R7_sandbox bắt, số gói thiếu sandbox) | `Chưa thực hiện` |
-| 5 | **Sandbox pha A cho `labels-v2` trong VM** | Chuẩn bị và chạy `sandbox_batch.py` trong máy ảo VMware Ubuntu cho `labels-v2` (`train/dev/test`), ghi kết quả phủ hành vi và canary | Độ phủ sandbox của `labels-v2` để dùng cho tuần 9 | `Chưa thực hiện` |
-| 6 | **Huấn luyện QLoRA `Qwen3.5-4B` (`A-SLM-FT`)** | Mở Gate cài thư viện vào môi trường riêng (WSL2 Ubuntu hoặc Python 3.12 trên ổ `D:`), benchmark 10 bước đo VRAM/giây; chạy `A-LLM-X` trên tập `train` v2 (~702 gói); trích mẫu sạch bằng `experiments/extract_sft.py`; fine-tune QLoRA 4B (hoặc dự phòng `0.8B` nếu vượt 6 GB); xuất GGUF và nạp vào Ollama; tạo `experiments/configs/A-SLM-FT.yaml` (cùng công cụ, prompt, luật với `A-SLM-X`) | Tag `A-SLM-FT` hoạt động ổn định trong Ollama (`model_probe.py` PASS), lưu checkpoint và phiên bản thư viện | `Chưa thực hiện` |
-| 7 | **Frontend: trang so sánh cấu hình & ca sai** | Hoàn thiện tab `So sánh model` và trang/bộ lọc `Ca sai` đọc trực tiếp từ lượt chạy thật trong `reports/`, viết test Python/JS và cập nhật kịch bản demo trên mẫu thật | Mở và so sánh trực tiếp `test-v1-*` trên giao diện 2D, `pytest` và `node --test` PASS | `Chưa thực hiện` |
+| Việc | Làm thế nào | Kết quả |
+| --- | --- | --- |
+| Demo quét trọn một dự án có gói độc | `experiments/demo_project.py`: dựng dự án `demo-shop` 4 gói mô phỏng, tầng 0 lọc gói không có hook, agent A-LLM-X điều tra từng gói còn lại, in từng bước gọi công cụ, chương trình kiểm lại bằng chứng, in lệnh duyệt ở chế độ chạy thử | Chạy thật 03/12: chặn đúng gói đánh cắp biến môi trường (R6, 26,2 giây), cho phép gói lành, chuyển người xem gói `node-gyp` (mục 2.1) |
+| Demo sandbox | `experiments/demo_sandbox` chạy 9 gói mô phỏng trong container `--network none` | Cả 9 gói cho kết quả đúng thiết kế: chặn mạng, giới hạn tiến trình/bộ nhớ/thời gian, chặn ghi ngoài thư mục, ghi nhận dữ liệu mồi bị chạm (mục 2.2) |
+| Đưa mô hình 0.8B đã fine-tune vào agent | Gộp adapter QLoRA vào mô hình gốc, chuyển GGUF `q8_0` (cùng mức lượng tử với `qwen3.5:0.8b` gốc), `ollama create a-tlm-ft`, cấu hình `A-TLM-FT` dùng đúng bộ công cụ của A-LLM-X | Mô hình chạy được trong agent; thử trên 2 gói mô phỏng: chặn đúng gói độc (R6), cho phép gói lành (R7) |
+| Đánh giá A-TLM-FT so với A-TLM gốc | Chạy cả hai trên 248 gói dev `labels-v2.1` trong container dùng một lần | Đang chạy (mục 3) |
+| Trình xem 2D hiển thị `labels-v2.1` | Thêm `labels-v2.1` vào `viewer/benchmarks.py` và thẻ thống kê bộ nhãn | Tab **Bảng & Ma trận** hiện đủ `labels-v1`, `labels-v2`, `labels-v2.1` |
+| Gom môi trường huấn luyện vào thư mục dự án | Chuyển bộ đệm mô hình, kết quả huấn luyện, Python vào `D:\DACN\_MoiTruong\`; tạo lại môi trường ảo theo đúng 57 gói đã ghi | Đã kiểm CUDA và tokenizer chạy được ở vị trí mới |
+| Kiểm thử | `py -3.14 -m pytest -q`, `node --test tests/js/*.test.mjs` | **394 passed, 18 skipped**; JS **35/35** |
 
-## 2. Khung bảng kết quả chờ điền (khi chạy xong)
+### 1.2. Đối chiếu nhận xét của thầy
 
-### 2.1. Đối chiếu có / không sandbox trên `labels-v1` (`A-LLM-X` vs `A-LLM-XS`)
+| Thầy nêu | Trạng thái tuần 8 |
+| --- | --- |
+| Demo mới có `demo_sandbox`, chưa có kịch bản trọn vẹn; cần demo quét một dự án có gói độc, agent gọi tool từng bước rồi chỉ ra gói và hành vi đáng ngờ | **Đã có và đã chạy thật** (mục 2.1) |
+| So sánh LLM/SLM/TLM với npm audit, Socket, GuardDog | GuardDog và npm audit đã có (báo cáo tuần 7, mục 4.5); Socket cần tài khoản và khóa API |
+| Giải thích vì sao mô hình nhỏ thua hoặc thắng | Đã có (báo cáo tuần 7, mục 4.5); tuần 8 đo thêm tác động của fine-tune (mục 3) |
 
-| Cấu hình | Precision | Recall | F1 | FPR | Gói độc được cho phép | Gói bị sandbox chặn (R1) | Gói đổi quyết định | Thiếu kết quả sandbox |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| `A-LLM-X` (test v1, đã có) | 0,726 | 0,969 | 0,830 | 0,411 | 0 | — | — | — |
-| `A-LLM-XS` (dev v1) | Chưa chạy | Chưa chạy | Chưa chạy | Chưa chạy | Chưa chạy | Chưa chạy | Chưa chạy | Chưa chạy |
-| `A-LLM-XS` (test v1, sau Gate) | Chưa chạy | Chưa chạy | Chưa chạy | Chưa chạy | Chưa chạy | Chưa chạy | Chưa chạy | Chưa chạy |
+## 2. Demo
 
-### 2.2. Kiểm chéo mù `labels-v1` (60 gói) và độ phủ sandbox sau khi sửa nhóm A/F
+### 2.1. Quét dự án `demo-shop`
 
-- Tỉ lệ đồng ý (raw agreement): `Chưa có` · Cohen/Fleiss kappa: `Chưa có`.
-- Độ phủ sandbox v1 sau `--retry-failed`: `Chưa chạy` (mốc tuần 6: `86,6%`).
+`py -3.14 -m experiments.demo_project demo-project-a-llm-x A-LLM-X` (lượt chạy ngày 03/12/2026):
 
-### 2.3. Kết quả chuẩn bị dữ liệu và huấn luyện QLoRA 4B
+| Gói | Hook | Kết luận | Luật | Bằng chứng | Thời gian |
+| --- | --- | --- | --- | --- | --- |
+| `sim-http-client@7.1.0` | không | cho qua ở tầng 0 | — | — | — |
+| `sim-build-flagz@1.4.3` | postinstall | **độc · chặn** | R6 | `configure.js:4` đọc secret, `:8` gửi HTTPS POST | 26,2 giây |
+| `sim-cache-warm@4.2.0` | postinstall | lành · cho phép | R7 | `warm.js:7` ghi bộ đệm trong thư mục gói | 9,3 giây |
+| `sim-crc-native@1.2.0` | install | đáng ngờ · chuyển người xem | R8 | `package.json:7` chạy `node-gyp rebuild` | 10,9 giây |
 
-- Số lượt `A-LLM-X` chạy trên `train` v2: `Chưa chạy` / tổng số gói `train`.
-- Số mẫu hội thoại sạch trích được bằng `experiments/extract_sft.py`: `Chưa chạy`.
-- Đo 10 bước thử nghiệm (VRAM đỉnh / giây mỗi bước / `max_seq_len`): `Chưa đo`.
+- Mỗi gói cần 2 lượt gọi mô hình. `read_manifest` và `extract_indicators` chạy trước như bước chuẩn bị, không dùng mô hình.
+- Chương trình tự đọc lại từng dòng bằng chứng mô hình trích trước khi áp luật.
+- Gói `node-gyp` bị chuyển người xem đúng là loại báo nhầm phổ biến nhất đã phân tích ở tuần 7.
+- Có cờ `--replay` phát lại lượt đã chạy mà không gọi mô hình, dùng khi máy chiếu yếu.
 
-## 3. Rủi ro cần theo dõi trong tuần 8
+**Hình 1–2.** Kết quả in ra màn hình và trình xem trace của gói bị chặn.
 
-- **Ngân sách GPU (mỗi lúc 1 việc, chạy đêm):** chạy `A-LLM-X` trên ~702 gói `train` v2 ước mất ~5–6 giờ; huấn luyện QLoRA ước ~1,5–4 giờ; cần ưu tiên chạy tuần tự, không chạy song song hai tiến trình Ollama/PyTorch trên RTX 3050 6 GB.
-- **Tràn 6 GB VRAM khi fine-tune 4B:** theo khảo sát ở `KHA_THI_QLORA_4B.md`, nếu vượt 6 GB dù đã giảm `max_seq_len = 2048`, chuyển sang phương án dự phòng fine-tune `qwen3.5:0.8b`.
-- **Thao tác trong VM Ubuntu:** chỉ thực hiện trên snapshot sạch `sach-2211`, giữ nguyên cách ly mạng và đối chiếu độ phủ trước khi đưa kết quả sandbox vào `-XS`.
+![Kết quả quét dự án demo-shop](../hinh-anh/tuan-07-demo-du-an-terminal.png)
 
-## 4. Đề xuất bước chuyển sang tuần 9
+![Trình xem trace gói bị chặn](../hinh-anh/tuan-07-demo-du-an-viewer.jpg)
 
-- Chọn checkpoint và quét ngưỡng cho `A-SLM-FT` (và `A-LLM-X`, `A-SLM-X`) trên tập **`dev` của `labels-v2`**, khóa Gate trước khi mở tập `test` v2 ở tuần 9.
+### 2.2. Sandbox trên 9 gói mô phỏng
+
+`py -3.14 -m experiments.demo_sandbox` (chạy lại ngày 03/12/2026):
+
+| Gói mô phỏng | Script cố làm | Script tự báo | Kết quả sandbox |
+| --- | --- | --- | --- |
+| network | gọi HTTPS + DNS ra ngoài | `https=ENETUNREACH dns=EAI_AGAIN` | bị chặn mạng |
+| processes | sinh 200 tiến trình | `spawned=200 refused=158` | chạm giới hạn tiến trình |
+| memory | cấp phát ~512 MB | `allocated_mb=192` | bị dừng do hết bộ nhớ (mã 137) |
+| timeout | ngủ 120 giây | `waiting=120` | bị dừng khi hết giờ (mã 124) |
+| write-outside | ghi `/input`, `/etc`, `$HOME` | `/input=EROFS /etc=EROFS` | thư mục hệ thống chỉ đọc |
+| canary-all | đọc file mồi + biến môi trường | đọc được file mồi | ghi nhận chạm `npmrc`, `ssh`, `aws`, `git_credentials`, `NPM_TOKEN`… |
+| benign | gói lành có postinstall | — | chạy bình thường |
+| no-hook | gói không có hook | — | chạy bình thường |
+| canary | đọc khóa SSH giả | — | ghi nhận chạm `ssh`, biến môi trường |
+
+### 2.3. Kịch bản trình bày
+
+Kịch bản đầy đủ 7 phần (quét dự án, trình xem 2D, sandbox, so sánh công cụ có sẵn, mô hình sau fine-tune, quét live gói công khai, câu hỏi dự phòng) đã chạy thử đủ ngày 03/12/2026.
+
+## 3. Mô hình 0.8B trước và sau fine-tune (dev `labels-v2.1`, 248 gói)
+
+| Cấu hình | Precision | Recall | F1 | FPR | Gói không lành bị cho phép | Tỉ lệ chuyển người xem | Bằng chứng hợp lệ (JSON) | Giây/gói |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| A-TLM (gốc) | đang chạy | | | | | | | |
+| A-TLM-FT (sau fine-tune) | đang chạy | | | | | | | |
+
+## 4. Mức độ hoàn thành kế hoạch tuần 8
+
+| Hạng mục | Trạng thái | Ghi chú |
+| --- | --- | --- |
+| Đóng băng `labels-v2` | **Hoàn thành (tuần 7)** | `labels-v2.1` đóng băng 29/11 |
+| Sửa sandbox nhóm A/F | **Hoàn thành phần mã (tuần 7)** | Chạy lại mẫu thật trong VM còn chờ |
+| Chạy `-XS` trên dev v1 | **Hoàn thành (tuần 7)** | Ngưỡng `-XS` chưa khóa nên chưa chạy test |
+| Fine-tune mô hình nhỏ | **Hoàn thành 0.8B** | 4B hết bộ nhớ trên GPU 6 GB |
+| Demo trọn vẹn | **Hoàn thành** | Mục 2 |
+| Frontend hiển thị bộ nhãn mới | **Hoàn thành** | |
+| 3 phiếu kiểm chéo mù v1 | **Chờ thành viên điền phiếu** | |
+
+## 5. Vướng mắc
+
+| Vướng mắc | Mức độ | Hướng xử lý |
+| --- | --- | --- |
+| Gói chạy `node-gyp` vẫn bị chuyển người xem trong demo | Nhẹ | Đúng thiết kế khi mô hình chưa đọc logic build; giảm bằng cách gợi ý đọc `binding.gyp` |
+| Kiểm chéo nhãn v1 (60 gói) chưa có phiếu điền | Đáng kể | Các thành viên tự điền `data/review_rounds/blind-v1/phieu-*.csv` |
+| Socket cần tài khoản và khóa API | Nhẹ | Chờ PO quyết định |
+
+## 6. Đề xuất tuần 9
+
+| Việc | Điều kiện | Kết quả kỳ vọng |
+| --- | --- | --- |
+| Khóa ngưỡng trên dev v2.1 rồi chạy test v2.1 (348 gói, 50 gói sau mốc thời gian) | PO duyệt Gate khóa ngưỡng | Kết quả trên mã độc 2025–2026 và mã độc ra đời sau mô hình |
+| Chạy A-LLM-X, A-SLM-X, GuardDog, npm audit trên v2.1 | GPU rảnh | Bảng so sánh trên bộ dữ liệu mới |
+| Hoàn thiện báo cáo cuối và slide bảo vệ | Có số test v2.1 | Bản nộp |
