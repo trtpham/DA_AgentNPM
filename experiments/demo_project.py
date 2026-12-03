@@ -55,14 +55,28 @@ def _short(value, limit: int = 90) -> str:
     return text if len(text) <= limit else text[:limit - 1] + "…"
 
 
+PREPARE = ("read_manifest", "extract_indicators")
+
+
 def step_lines(events: list[dict]) -> list[str]:
     """One line per tool call: step number, tool, arguments, and the short result."""
     lines, number = [], 0
-    for event in events:
+    for index, event in enumerate(events):
+        following = events[index + 1] if index + 1 < len(events) else {}
+        if event["type"] == "tool_call" and following.get("summary") == "Evidence check":
+            args = event.get("args") or {}  # the program re-reads each cited line; not a model step
+            lines.append(f"  kiểm bằng chứng: {args.get('file')}:{args.get('start')} có thật trong gói")
+            continue
+        if event["type"] == "tool_result" and event.get("summary") == "Evidence check":
+            continue
         if event["type"] == "tool_call":
-            number += 1
             args = {key: value for key, value in (event.get("args") or {}).items() if key != "package"}
-            lines.append(f"  bước {number:>2}: {event['tool']}({_short(args, 60) if args else ''})")
+            call = f"{event['tool']}({_short(args, 60) if args else ''})"
+            if not number and event["tool"] in PREPARE:  # run by the program before the model starts
+                lines.append(f"  chuẩn bị: {call}")
+                continue
+            number += 1
+            lines.append(f"  bước {number:>2}: {call}")
         elif event["type"] == "tool_result":
             status = "ok" if event.get("ok") else "lỗi"
             lines.append(f"           -> {status}: {_short(event.get('summary') or event.get('error') or '')}")
@@ -121,7 +135,7 @@ def main() -> None:
             print(f"\n{item['package']}: chưa có kết quả trong {run_dir}")
             continue
         result = json.loads(result_path.read_text(encoding="utf-8"))
-        print(f"\n=== {item['package']} ({result.get('steps')} bước, {result.get('elapsed_s')} giây)")
+        print(f"\n=== {item['package']} ({result.get('steps')} lượt mô hình, {result.get('elapsed_s')} giây)")
         trace = run_dir / trace_filename(item["package"])
         if trace.is_file():
             print("\n".join(step_lines(read_events(trace))))
