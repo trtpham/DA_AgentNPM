@@ -19,6 +19,20 @@ from experiments.dataset import load_labels
 from experiments.metrics import load_results, score
 
 
+def _exact(metrics: dict) -> dict:
+    """P/R/F1/FPR recomputed from the confusion counts, so the 3-digit table is rounded once (half up),
+    not from score()'s 4-digit values (0.4255 -> 0.426, not 0.425)."""
+    from decimal import Decimal, ROUND_HALF_UP
+    b = metrics["binary"]
+    tp, fp, tn, fn = (Decimal(b[key]) for key in ("tp", "fp", "tn", "fn"))
+    precision = tp / (tp + fp) if tp + fp else None
+    recall = tp / (tp + fn) if tp + fn else None
+    f1 = 2 * precision * recall / (precision + recall) if precision and recall else None
+    fpr = fp / (fp + tn) if fp + tn else None
+    q = lambda x: float(x.quantize(Decimal("0.001"), ROUND_HALF_UP)) if x is not None else None
+    return {**metrics, "precision": q(precision), "recall": q(recall), "f1": q(f1), "fpr": q(fpr)}
+
+
 def _fmt(value, digits: int = 3) -> str:
     if value is None:
         return "—"
@@ -90,11 +104,11 @@ def markdown(agents: list[dict], guarddog: dict | None, baselines: tuple[dict, .
            "| Cấu hình | OSV | Precision | Recall | F1 | FPR | Độc bị approve | Tỉ lệ review | JSON hợp lệ | Số gói |",
            "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |"]
     for baseline in ((guarddog,) if guarddog else ()) + tuple(baselines):
-        m = baseline["metrics"]
+        m = _exact(baseline["metrics"])
         out.append(f"| {baseline['name']} | — | {_fmt(m['precision'])} | {_fmt(m['recall'])} | {_fmt(m['f1'])} | "
                    f"{_fmt(m['fpr'])} | — | — | — | {m['scored']} |")
     for row in agents:
-        m = row["metrics"]
+        m = _exact(row["metrics"])
         out.append(f"| {row['name']} | {'có' if row['contexts'] else 'không'} | {_fmt(m['precision'])} | "
                    f"{_fmt(m['recall'])} | {_fmt(m['f1'])} | {_fmt(m['fpr'])} | {row['malicious_approved']} | "
                    f"{_fmt(m['review_rate'])} | {_fmt(m['valid_json_rate'])} | {m['scored']} |")
