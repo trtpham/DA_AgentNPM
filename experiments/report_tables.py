@@ -80,6 +80,11 @@ def npm_audit_row(directory: Path, labels: list[dict]) -> dict:
     return {"name": "npm audit", "metrics": score(load_results(directory, []), labels, "npm_audit")}
 
 
+def socket_row(directory: Path, labels: list[dict]) -> dict:
+    """experiments.baseline_socket writes the same {ok, data.issues} shape as npm audit."""
+    return {"name": "Socket", "metrics": score(load_results(directory, []), labels, "npm_audit")}
+
+
 def markdown(agents: list[dict], guarddog: dict | None, baselines: tuple[dict, ...] = ()) -> str:
     out = ["## Bảng: Độ chính xác", "",
            "| Cấu hình | OSV | Precision | Recall | F1 | FPR | Độc bị approve | Tỉ lệ review | JSON hợp lệ | Số gói |",
@@ -118,6 +123,7 @@ def main() -> None:
     parser.add_argument("runs", nargs="+", type=Path, help="reports/<run_id> of agent runs")
     parser.add_argument("--guarddog", type=Path, help="reports/<run_id>/guarddog")
     parser.add_argument("--npm-audit", type=Path, help="reports/<run_id>/npm-audit (experiments.baseline_npm_audit)")
+    parser.add_argument("--socket", type=Path, help="reports/<run_id>/socket (experiments.baseline_socket)")
     parser.add_argument("--labels", type=Path, default=Path("data/labels-v1.csv"))
     parser.add_argument("--split", choices=("dev", "test"))
     parser.add_argument("--out", type=Path)
@@ -125,7 +131,8 @@ def main() -> None:
     labels = [row for row in load_labels(args.labels) if not args.split or row["split"] == args.split]
     text = markdown([agent_row(run, labels) for run in args.runs],
                     guarddog_row(args.guarddog, labels) if args.guarddog else None,
-                    (npm_audit_row(args.npm_audit, labels),) if args.npm_audit else ())
+                    ((npm_audit_row(args.npm_audit, labels),) if args.npm_audit else ())
+                    + ((socket_row(args.socket, labels),) if args.socket else ()))
     if args.out:
         args.out.write_text(text, encoding="utf-8")
     print(text)

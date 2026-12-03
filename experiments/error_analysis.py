@@ -162,9 +162,10 @@ def main() -> None:
     configs = [(_name(run), outcomes(load_results(run, []), labels, "agent")) for run in args.runs]
     for spec in args.baseline:
         source, _, directory = spec.partition("=")
-        if source not in ("guarddog", "npm_audit") or not directory:
+        if source not in ("guarddog", "npm_audit", "socket") or not directory:
             sys.exit(f"bad --baseline {spec!r}")
-        configs.append((source, outcomes(load_results(Path(directory), []), labels, source)))
+        reader = "npm_audit" if source == "socket" else source  # same {ok, data.issues} shape
+        configs.append((source, outcomes(load_results(Path(directory), []), labels, reader)))
     text = markdown(configs, labels, key)
     if args.out:
         args.out.write_text(text, encoding="utf-8")
