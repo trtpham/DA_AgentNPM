@@ -98,6 +98,19 @@
 - Socket bỏ sót cả 18 gói đáng ngờ và 14 gói đã bị gỡ khỏi npm (Socket không còn hồ sơ). A-LLM bắt được 22/25 gói Socket bỏ sót, 27/30 gói GuardDog bỏ sót, 53/57 gói npm audit bỏ sót.
 - Ba công cụ gần như không báo nhầm, còn agent báo nhầm nhiều. Hướng hợp lý: dùng chúng làm lớp lọc nhanh, agent điều tra phần còn lại và chỉ ra file:dòng.
 
+### 2.5. Có và không có sandbox (A-LLM-X so với A-LLM-XS, test v1, 300 gói)
+
+| Chỉ số | A-LLM-X | A-LLM-XS |
+| --- | --- | --- |
+| Precision / Recall / F1 | 0,726 / 0,969 / 0,830 | 0,716 / 0,969 / 0,824 |
+| FPR | 0,411 | 0,433 |
+| Tỉ lệ chuyển người xem | 0,360 | 0,443 |
+| Gói lành được tự động cho phép | 48/141 | 28/141 |
+| Gói không lành được cho phép | 3 (đáng ngờ) | 3 (đáng ngờ) |
+| Gói bị chặn vì chạm dữ liệu mồi (R1) | — | 7 (đều đã bị A-LLM-X bắt) |
+
+Sandbox không bắt thêm gói nào; 20/21 gói lành mất quyền tự động cho phép là do lượt sandbox không hoàn tất. Với độ phủ hiện tại, sandbox là lớp xác nhận, chưa phải lớp phát hiện.
+
 ### 2.4. Kịch bản trình bày
 
 Kịch bản đầy đủ 7 phần (quét dự án, trình xem 2D, sandbox, so sánh công cụ có sẵn, mô hình sau fine-tune, quét live gói công khai, câu hỏi dự phòng) đã chạy thử đủ ngày 03/12/2026.
@@ -119,7 +132,7 @@ Kịch bản đầy đủ 7 phần (quét dự án, trình xem 2D, sandbox, so s
 | --- | --- | --- |
 | Đóng băng `labels-v2` | **Hoàn thành (tuần 7)** | `labels-v2.1` đóng băng 29/11 |
 | Sửa sandbox nhóm A/F | **Hoàn thành phần mã (tuần 7)** | Chạy lại mẫu thật trong VM còn chờ |
-| Chạy `-XS` trên dev v1 | **Hoàn thành (tuần 7)** | Ngưỡng `-XS` chưa khóa nên chưa chạy test |
+| Chạy `-XS` trên dev và test v1 | **Hoàn thành** | Khóa ngưỡng 0,95 ngày 03/12; test xong 05/12 (mục 2.5) |
 | Fine-tune mô hình nhỏ | **Hoàn thành 0.8B** | 4B hết bộ nhớ trên GPU 6 GB |
 | Demo trọn vẹn | **Hoàn thành** | Mục 2 |
 | Frontend hiển thị bộ nhãn mới | **Hoàn thành** | |
