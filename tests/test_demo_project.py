@@ -47,3 +47,24 @@ def test_step_lines_marks_program_evidence_checks_apart_from_model_steps():
               {"type": "tool_result", "tool": "read_file", "ok": True, "summary": "Evidence check"}]
     lines = step_lines(events)
     assert len(lines) == 3 and "bước  1" in lines[0] and "a.js:4" in lines[2] and "bước  2" not in "".join(lines)
+
+
+def test_hard_project_sends_four_hooked_packages_to_agent(tmp_path):
+    from experiments.demo_project import PROJECTS
+    specs = build_project(tmp_path, PROJECTS["hard"])
+    tiers = prefilter_packages(collect_packages_from_project(tmp_path), cache_dir=None, check_osv=False)
+    assert len(specs) == 5 and tiers["counts"]["tier0_no_hook"] == 1 and len(tiers["needs_agent"]) == 4
+
+
+def test_step_lines_show_rejected_verdicts_hints_and_dedupe_evidence():
+    events = [{"type": "verdict", "verdict": {"label": "malicious", "confidence": 0.9}},
+              {"type": "error", "kind": "invalid_verdict", "message": "unread evidence file: x.js"},
+              {"type": "error", "kind": "normalized_output", "message": "ignored"},
+              {"type": "hint", "text": "Not yet seen: x.js:5"},
+              {"type": "tool_call", "tool": "read_file", "args": {"file": "x.js", "start": 5, "end": 5}},
+              {"type": "tool_result", "tool": "read_file", "ok": True, "summary": "Evidence check"},
+              {"type": "tool_call", "tool": "read_file", "args": {"file": "x.js", "start": 5, "end": 5}},
+              {"type": "tool_result", "tool": "read_file", "ok": True, "summary": "Evidence check"}]
+    lines = [line.strip() for line in step_lines(events)]
+    assert lines == ["mô hình nộp kết luận: malicious 0.9", "chương trình bác kết luận: unread evidence file: x.js",
+                     "gợi ý cho mô hình: Not yet seen: x.js:5", "kiểm bằng chứng: x.js:5 có thật trong gói"]
