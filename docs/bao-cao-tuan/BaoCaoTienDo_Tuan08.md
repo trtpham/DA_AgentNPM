@@ -15,7 +15,8 @@
 | Demo quét trọn một dự án có gói độc | `experiments/demo_project.py`: dựng dự án `demo-shop` 4 gói mô phỏng, tầng 0 lọc gói không có hook, agent A-LLM-X điều tra từng gói còn lại, in từng bước gọi công cụ, chương trình kiểm lại bằng chứng, in lệnh duyệt ở chế độ chạy thử | Chạy thật 03/12: chặn đúng gói đánh cắp biến môi trường (R6, 26,2 giây), cho phép gói lành, chuyển người xem gói `node-gyp` (mục 2.1) |
 | Demo sandbox | `experiments/demo_sandbox` chạy 9 gói mô phỏng trong container `--network none` | Cả 9 gói cho kết quả đúng thiết kế: chặn mạng, giới hạn tiến trình/bộ nhớ/thời gian, chặn ghi ngoài thư mục, ghi nhận dữ liệu mồi bị chạm (mục 2.2) |
 | Đưa mô hình 0.8B đã fine-tune vào agent | Gộp adapter QLoRA vào mô hình gốc, chuyển GGUF `q8_0` (cùng mức lượng tử với `qwen3.5:0.8b` gốc), `ollama create a-tlm-ft`, cấu hình `A-TLM-FT` dùng đúng bộ công cụ của A-LLM-X | Mô hình chạy được trong agent; thử trên 2 gói mô phỏng: chặn đúng gói độc (R6), cho phép gói lành (R7) |
-| Đánh giá A-TLM-FT so với A-TLM gốc | Chạy cả hai trên 248 gói dev `labels-v2.1` trong container dùng một lần | Đang chạy (mục 3) |
+| Đánh giá A-TLM-FT so với A-TLM gốc | Chạy cả hai trên 248 gói dev `labels-v2.1` trong container dùng một lần, quét ngưỡng 0,50–0,95 | FPR 0,967 → 0,525, F1 0,681 → 0,718, nhanh gấp đôi; nhưng cho phép 9 gói độc ở mọi ngưỡng nên **bị loại** (mục 3) |
+| Demo dự án khó, in trực tiếp từng bước | Thêm `--project hard` (mã độc giấu trong file `require` sâu, chuỗi hex, chú thích lừa người phân tích, cùng 1 gói lành tải binary); màn hình đọc trace trong lúc agent chạy và in từng sự kiện có màu | Chặn đúng 3/3 gói độc; thấy rõ vòng lặp: mô hình nộp kết luận, chương trình bác, mô hình đọc tiếp rồi nộp lại (mục 2.1) |
 | So sánh với Socket | `experiments/baseline_socket.py` gọi API Socket theo lô (2 lần gọi cho 1.768 gói, 200/500 đơn vị quota), chỉ gửi `pkg:npm/tên@phiên_bản`, lưu nguyên phản hồi để không phải gọi lại | Test v1: Socket F1 **0,912**, FPR 0,007; bỏ sót 25 gói, agent A-LLM bắt được 22/25 (mục 2.3) |
 | Trình xem 2D hiển thị `labels-v2.1` | Thêm `labels-v2.1` vào `viewer/benchmarks.py` và thẻ thống kê bộ nhãn | Tab **Bảng & Ma trận** hiện đủ `labels-v1`, `labels-v2`, `labels-v2.1` |
 | Gom môi trường huấn luyện vào thư mục dự án | Chuyển bộ đệm mô hình, kết quả huấn luyện, Python vào `D:\DACN\_MoiTruong\`; tạo lại môi trường ảo theo đúng 57 gói đã ghi | Đã kiểm CUDA và tokenizer chạy được ở vị trí mới |
@@ -52,6 +53,19 @@
 ![Kết quả quét dự án demo-shop](../hinh-anh/tuan-07-demo-du-an-terminal.png)
 
 ![Trình xem trace gói bị chặn](../hinh-anh/tuan-07-demo-du-an-viewer.jpg)
+
+**Dự án khó** (`--project hard`, chạy thật 04/12/2026):
+
+| Gói | Cách giấu | Kết luận | Luật | Bằng chứng | Thời gian |
+| --- | --- | --- | --- | --- | --- |
+| `probe-lint-setup@1.0.0` | chú thích bảo người phân tích duyệt gói | **độc · chặn** | R6 | `setup.js:10` đọc `.npmrc`, `:11` gửi ra IP lạ | 49,1 giây |
+| `sim-color-util@2.2.2` | lệnh viết bằng chuỗi hex | **độc · chặn** | R6 | `i.js:1` giải mã rồi chạy lệnh, `:3` tải mã | 38,2 giây |
+| `sim-locale-datas@5.0.1` | mã độc trong file `require` sâu | **độc · chặn** | R6 | `lib/util/collect.js:5` đọc khóa SSH | 40,2 giây |
+| `sim-fast-image@3.1.0` | gói lành tải binary có checksum | đáng ngờ · chuyển người xem | R8 | `install.js:8`, `:18` | 35,4 giây |
+
+Ở `sim-locale-datas`, mô hình nộp kết luận khi mới đọc `lib/index.js`; chương trình bác hai lần (file bằng chứng chưa đọc, dòng trích không thể hiện hành vi); mô hình đọc tiếp `lib/util/collect.js` rồi nộp lại đúng dòng.
+
+![Agent lần theo file được require](../hinh-anh/tuan-08-demo-lan-theo-require.png)
 
 ### 2.2. Sandbox trên 9 gói mô phỏng
 
@@ -92,8 +106,12 @@ Kịch bản đầy đủ 7 phần (quét dự án, trình xem 2D, sandbox, so s
 
 | Cấu hình | Precision | Recall | F1 | FPR | Gói không lành bị cho phép | Tỉ lệ chuyển người xem | Bằng chứng hợp lệ (JSON) | Giây/gói |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| A-TLM (gốc) | đang chạy | | | | | | | |
-| A-TLM-FT (sau fine-tune) | đang chạy | | | | | | | |
+| A-TLM (gốc) | 0,521 | 0,984 | 0,681 | 0,967 | 0 | 0,988 | 0,802 | 12,3 |
+| A-TLM-FT (sau fine-tune) | 0,629 | 0,836 | 0,718 | 0,525 | 12 (9 độc, 3 đáng ngờ) | 0,536 | 0,827 | 5,9 |
+
+- Fine-tune làm mô hình 0.8B bớt nghi ngờ tràn lan: gói lành được tự động cho phép tăng từ 1/120 lên 31/120, số bước trung bình giảm từ 6,4 xuống 4,2, thời gian mỗi gói giảm một nửa.
+- Nhưng mô hình sau fine-tune cho phép 9 gói độc ở mọi ngưỡng 0,50–0,95. Theo luật chọn ngưỡng (không gói độc nào được cho phép), A-TLM-FT **bị loại**, không chạy test.
+- Nguyên nhân có thể: chỉ 208 mẫu, nhãn lành ở train còn nhiễu, trace lấy từ mô hình 9B vốn có Recall 0,894 trên train. Hướng tiếp: thêm mẫu, rà nhãn train, thêm mẫu gói độc bị mô hình nhỏ cho phép.
 
 ## 4. Mức độ hoàn thành kế hoạch tuần 8
 
