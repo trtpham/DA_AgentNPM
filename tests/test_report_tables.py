@@ -48,3 +48,15 @@ def test_guarddog_row_and_split_filter(tmp_path):
         (gd / f"{package}.json").write_text(json.dumps({"package": package, "ok": True, "data": {"issues": issues}}))
     text = rt.markdown([], rt.guarddog_row(gd, labels))
     assert "| GuardDog | — | 1,000 | 1,000 | 1,000 | 0,000 |" in text
+
+
+def test_agent_row_keeps_only_the_run_model_when_the_previous_one_is_still_loaded(tmp_path):
+    labels = _labels(tmp_path)
+    run = tmp_path / "test-b"
+    run.mkdir()
+    (run / "run_meta.json").write_text(json.dumps({"config": {"name": "A-SLM-X"}, "model": "qwen3.5:4b", "resources": {
+        "ollama": {"qwen3.5:9b": {"size_mb": 5742.6, "vram_mb": 5742.6},
+                   "qwen3.5:4b": {"size_mb": 3481.0, "vram_mb": 3481.0}}}}))
+    _result(run, "evil@1.0.0", "malicious", "deny")
+    row = rt.agent_row(run, labels)
+    assert (row["model_mb"], row["model_vram_mb"]) == (3481.0, 3481.0)

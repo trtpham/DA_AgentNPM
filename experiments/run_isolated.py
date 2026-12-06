@@ -23,6 +23,7 @@ import base64
 import hashlib
 import io
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -188,22 +189,49 @@ def strip_code(result: dict) -> dict:
     return {**result, "data": {**data, "results": findings}}
 
 
+def guarddog_cache(target: Path = Path("/tmp/guarddog-cache"), source: Path | None = None) -> Path:
+    """Copy the popular-package lists shipped in the image to tmpfs with a fresh mtime.
+
+    GuardDog re-downloads them once the files are 30 days old and writes into site-packages, which is
+    read-only here. The copy keeps the exact lists earlier runs used, with no network fetch (06/12/2026).
+    """
+    if not target.is_dir():
+        if source is None:
+            import importlib.util
+
+            # find_spec does not run guarddog/__init__.py, which would itself trigger the refresh
+            origin = importlib.util.find_spec("guarddog").origin
+            source = Path(origin).parent / "analyzer" / "metadata" / "resources"
+        target.mkdir(parents=True)
+        for item in source.iterdir():
+            if item.is_file():
+                shutil.copy(item, target / item.name)  # copy, not copy2: mtime becomes now
+    return target
+
+
 def inside_guarddog(job: dict) -> dict:
     """Container side (GuardDog image): materialize the source and scan it with GuardDog, static only."""
     from experiments.baseline_guarddog import parse_report
 
     row = job["row"]
     package = f"{row['name']}@{row['version']}"
+    import time
+
+    started, scan_s = time.monotonic(), None
     try:
         directory = materialize(row, Path("/tmp/work"))
+        env = {**os.environ, "GUARDDOG_TOP_PACKAGES_CACHE_LOCATION": str(guarddog_cache())}
+        scan_started = time.monotonic()
         completed = subprocess.run(["guarddog", "npm", "scan", str(directory), "--output-format", "json"],
-                                   capture_output=True, text=True, timeout=600, check=False)
+                                   capture_output=True, text=True, timeout=600, check=False, env=env)
+        scan_s = round(time.monotonic() - scan_started, 1)  # GuardDog itself, without fetching the package
         result = strip_code(parse_report(completed.stdout))
     except Exception as error:  # scored as an error, like a failed baseline scan
         result = {"ok": False, "data": None, "error": f"{type(error).__name__}: {str(error)[:200]}"}
     finally:
         shutil.rmtree("/tmp/work", ignore_errors=True)
-    return {"result": {**result, "package": package}, "trace": None}
+    return {"result": {**result, "package": package, "scan_s": scan_s,
+                       "elapsed_s": round(time.monotonic() - started, 1)}, "trace": None}
 
 
 def container_command(guarddog: bool = False, prepare_volume: str | None = None) -> list[str]:
