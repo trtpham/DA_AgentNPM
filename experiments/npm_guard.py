@@ -76,6 +76,16 @@ def outcome_lines(package: str, result: dict, install_spec: str) -> tuple[list[t
             ("  chạy lại với --review để duyệt ngay, hoặc mở trình xem để đọc bằng chứng", "dim")], 2
 
 
+def needs_confirmation(result: dict) -> dict:
+    """Turn an approval by the agent into review, so a person confirms it (no-hook packages stay approved)."""
+    decision = result.get("decision") or {}
+    if decision.get("action") != "approve" or decision.get("rule") in ("HUMAN", "TIER0_NO_HOOK"):
+        return result
+    proposed = {**decision, "action": "review", "rule": f"{decision.get('rule')}+confirm",
+                "reasons": [f"Agent proposes approval ({decision.get('rule')}); a person must confirm"]}
+    return {**result, "agent_decision": decision, "decision": proposed}
+
+
 def investigate_local(directory: Path, args, out) -> tuple[str, dict]:
     """Agent on a team-written fixture, live, with the decision memory."""
     manifest = read_manifest(str(directory))
@@ -162,6 +172,8 @@ def main() -> None:
     parser.add_argument("--reports", type=Path, default=Path("reports"))
     parser.add_argument("--run-id", default=None)
     parser.add_argument("--pace", type=float, default=0.0)
+    parser.add_argument("--no-auto-approve", action="store_true",
+                        help="an approval by the agent waits for a person (default of `npm-agent guard`)")
     args = parser.parse_args()
     args.run_id = args.run_id or f"guard-{datetime.now().strftime('%Y%m%d-%H%M%S')}"
     if not batch.RUN_ID.fullmatch(args.run_id):
@@ -175,6 +187,8 @@ def main() -> None:
                            else investigate_registry(args.spec, args, out))
     except (ValueError, RuntimeError, OSError) as error:
         sys.exit(f"npm-guard: {error}")
+    if args.no_auto_approve:
+        result = needs_confirmation(result)
     if (result.get("decision") or {}).get("action") == "review" and args.review:
         from experiments.review_prompt import ask_person
 
@@ -197,7 +211,7 @@ def main() -> None:
 
         written = write_policy(str(args.project), [{"package": package, "decision": result.get("decision") or {},
                                                     "summary_vi": summary_vi(result), "name_warning": warning}],
-                               auto_approve=True)
+                               auto_approve=not args.no_auto_approve)
         message = (f"  đã ghi allowScripts vào {args.project / 'package.json'}" if written["ok"]
                    else f"  không ghi được chính sách: {written['error']}")
         print(view.paint(message, "dim"), file=out)

@@ -1,55 +1,111 @@
-# DA_AgentNPM — AI Agent kiểm tra gói npm
+# npm-agent — AI Agent kiểm tra gói npm (DA_AgentNPM)
 
-Agent chạy cục bộ (Ollama) đọc install script của gói npm, kết luận **malicious / suspicious / benign** kèm bằng chứng, rồi đề xuất `npm approve-scripts` hoặc `deny-scripts`. Agent không bao giờ chạy mã của gói trên máy thật.
+> **Bản thử nghiệm 0.1.0 (06/12/2026) — nguyên mẫu nghiên cứu của đồ án, chưa phải sản phẩm.** Agent còn báo nhầm khoảng 1/3 gói lành và trên tập test có 2 gói độc lọt qua; dùng như lớp hỗ trợ người duyệt, không thay người. Mặc định lệnh `npm-agent` **không tự cho phép** gói nào.
+
+Agent chạy cục bộ (Ollama) đọc install script của gói npm, kết luận **malicious / suspicious / benign** kèm bằng chứng file:dòng, rồi ghi quyết định vào dự án (`allowScripts` theo định dạng npm 12, `ignore-scripts=true` trên npm 11). Agent không bao giờ chạy mã của gói trên máy thật.
 
 **Thành viên:** TV1 Lê Đặng Thiên Phước (dữ liệu) · TV2 Phạm Minh Triết (lõi agent, PO) · TV3 Nguyễn Đình Thiên (sandbox, đo lường)
 
-## Thư mục
+[English](#english) · [Cài đặt](#cài-đặt) · [Dùng](#dùng) · [Giới hạn](#giới-hạn) · [Phát triển](#phát-triển)
+
+## Yêu cầu máy
+
+| Thành phần | Ghi chú |
+| --- | --- |
+| Python ≥ 3.11 | Nhóm kiểm với 3.14 trên Windows 11 |
+| Docker | Agent và GuardDog chạy trong container dùng một lần |
+| Ollama + mô hình `qwen3.5:9b` | ~6,6 GB; GPU khoảng 6 GB VRAM (mô hình 4B/0.8B chạy được nhưng báo nhầm nhiều hơn) |
+| Node.js + npm | npm 11 (cổng cài đặt) hoặc npm 12 (`allowScripts`) |
+
+## Cài đặt
+
+```powershell
+git clone https://github.com/trtpham/DA_AgentNPM.git
+cd DA_AgentNPM
+py -3.14 -m pip install -e .          # Linux/macOS: python3 -m pip install -e .
+npm-agent doctor                      # kiểm Python, Docker, image, Ollama, mô hình, npm
+npm-agent setup                       # build 3 image Docker từ repo + ollama pull qwen3.5:9b (hỏi trước khi chạy)
+```
+
+Cài bằng `-e` từ bản clone là bắt buộc: lúc quét, mã nguồn được mount chỉ đọc vào container.
+
+## Dùng
+
+```powershell
+# 1. Dự án có sẵn: tải gói mà không chạy script nào, rồi quét và ghi cổng cài đặt
+cd D:\du-an; npm ci --ignore-scripts
+npm-agent scan D:\du-an                       # thêm --ci để trả mã lỗi khi còn gói bị chặn/chờ
+
+# 2. Trước khi cài thêm một gói
+npm-agent guard bcrypt@5.1.1 --project D:\du-an --review
+
+# 3. Xem lại từng bước agent đã làm (tab "Cổng cài đặt")
+npm-agent view                                # http://127.0.0.1:8765/
+
+# 4. Demo trên dự án mô phỏng (gói độc do nhóm viết)
+npm-agent demo --review --pace 0.1
+```
+
+Kết quả ghi vào dự án:
+
+- `package.json` → `allowScripts`: cho phép ghim `gói@phiên_bản: true`, chặn theo tên `gói: false`. Gói chờ người xem không được ghi nên vẫn bị chặn.
+- `.npmrc` → `ignore-scripts=true` (npm 11 vốn chạy script mặc định). Lên npm 12 thì bỏ dòng này để npm dùng `allowScripts`.
+- `npm-agent-report.md/json`: quyết định, luật, tóm tắt tiếng Việt, cảnh báo tên giống gói phổ biến.
+- Người dùng tự chạy lệnh in ra: `npm rebuild <gói được duyệt> --ignore-scripts=false`.
+
+`--auto-approve` cho phép agent tự ghi `true` khi đủ bằng chứng (luật R7); không nên bật trên dự án thật. Kết quả quét được nhớ theo `gói@phiên_bản` + integrity; gói lên phiên bản mới được điều tra lại.
+
+Mẫu GitHub Actions (runner tự quản có GPU và Ollama): [`docs/ci/npm-agent.yml`](docs/ci/npm-agent.yml).
+
+## Giới hạn
+
+- Trên 348 gói test (mã độc 2025–2026): agent 9B F1 0,860, FPR 0,331; GuardDog 0,873, Socket 0,942. Agent bắt nhiều gói các công cụ kia bỏ sót nhưng báo nhầm nhiều hơn, và **2 gói độc lọt qua luật R7**.
+- Kết luận của mô hình có thể khác nhau giữa các lần chạy với cùng một gói.
+- Định dạng `allowScripts` được đối chiếu với tài liệu npm 12.2.3, chưa chạy thử trên npm 12.
+- Chỉ phân tích install script (`preinstall`, `install`, `postinstall`, `prepare` của gói Git); mã độc chạy khi `import` không được xét.
+- Nhãn đánh giá do AI rà soát, chưa có người kiểm chéo đầy đủ.
+- Mới kiểm trên Windows 11; Linux chỉ thử trong máy ảo sandbox.
+- **Chưa có giấy phép (LICENSE):** nhóm chưa chọn; trước khi có, mã chỉ để tham khảo.
+
+## Phát triển
 
 | Thư mục | Nội dung |
 | --- | --- |
 | [`agent/`](agent/) | Vòng lặp agent, luật quyết định, định dạng kết luận |
-| [`tools/`](tools/) | Công cụ chỉ đọc mà agent dùng; `actions.py` lập lệnh approve/deny |
-| [`sandbox/`](sandbox/) | Container cách ly mạng để chạy install script của gói thử |
-| [`experiments/`](experiments/) | Chạy lô, baseline GuardDog, tính chỉ số, cấu hình 3 model |
-| [`data/`](data/) | Bảng nhãn, phiếu kiểm tra chéo, script xử lý dữ liệu |
+| [`tools/`](tools/) | Công cụ chỉ đọc của agent; `actions.py` là nơi duy nhất ghi `package.json` |
+| [`sandbox/`](sandbox/) | Container cách ly mạng để chạy thử install script của gói mô phỏng |
+| [`experiments/`](experiments/) | Lệnh `npm-agent`, quét dự án, chạy lô, baseline, chỉ số, cấu hình 3 mô hình |
+| [`data/`](data/) | Bảng nhãn, phiếu kiểm chéo, script dữ liệu |
 | [`viewer/`](viewer/) | Trình xem lại từng bước agent đã làm |
-| [`tests/`](tests/) | Test pytest, test Node và gói mẫu vô hại |
+| [`tests/`](tests/) | Test pytest, test Node và gói mô phỏng vô hại |
 | [`docs/`](docs/) | Nhật ký tuần, báo cáo tiến độ, ảnh kết quả |
 
-Mỗi thư mục có `README.md` riêng.
-
-**An toàn:** không bao giờ chạy mã của gói npm trên máy thật (không `npm install`, không `node` file của gói). Mẫu độc thật chỉ mở trong container hoặc máy ảo cách ly.
-
-## Bắt đầu nhanh
-
 ```powershell
-py -3.14 -m pip install -r requirements.txt
-py -3.14 -m pytest -q                                          # test Python
-node --test tests/js/*.test.mjs                                # test Node
-py -3.14 -m agent.run tests/fixtures/packages/benign-package A-SLM   # chạy agent trên gói mẫu
-py -3.14 -m viewer --reports reports                           # xem lại, mở http://127.0.0.1:8765/
+py -3.14 -m pip install -e ".[test]"
+py -3.14 -m pytest -q
+node --test tests/js/*.test.mjs
 ```
 
-Cần Ollama đang chạy và có model ghi trong `experiments/configs/`.
+**An toàn:** không bao giờ chạy mã của gói npm trên máy thật. Mẫu độc thật (`data/samples/`, không có trên Git) chỉ mở trong container hoặc máy ảo cách ly. Không đưa lên Git: `data/samples/`, `reports/`, `.tgz`, `sandbox/out/`, tài liệu nội bộ của nhóm.
 
-## Dùng cho dự án thật: cổng cài đặt (npm 11, tương thích npm 12)
+---
 
-Chương trình không bao giờ cài gói hay chạy script của gói; nó ghi quyết định để người dùng tự chạy lệnh.
+## English
 
-```powershell
-cd D:\du-an; npm ci --ignore-scripts                                  # 1. tải gói, không chạy script nào
-cd D:\DACN\DA_AgentNPM
-py -3.14 -m experiments.scan_project --project D:\du-an --scan --gate  # 2-3. quét và ghi chính sách
-py -3.14 -m experiments.npm_guard install bcrypt@5.1.1 --project D:\du-an --review   # kiểm gói trước khi cài thêm
+**Experimental release 0.1.0 — a student research prototype, not a finished product.** A local agent (Ollama, Qwen 3.5) reads the install scripts of npm dependencies, cites file:line evidence and gates them: it writes npm 12 `allowScripts` entries and `ignore-scripts=true` (npm 11) into your project. It never runs package code on your machine and, by default, never auto-approves a package: on our test set it still let 2 malicious packages through, so a person confirms every approval.
+
+**Requirements:** Python ≥ 3.11, Docker, Ollama with `qwen3.5:9b` (~6.6 GB, ~6 GB GPU), Node.js + npm 11/12. Tested on Windows 11.
+
+```bash
+git clone https://github.com/trtpham/DA_AgentNPM.git && cd DA_AgentNPM
+python -m pip install -e .        # editable install is required (code is mounted into the containers)
+npm-agent doctor                  # check Docker, images, Ollama, model, npm
+npm-agent setup                   # build the 3 Docker images from this repo and pull the model (asks first)
+
+cd /path/to/app && npm ci --ignore-scripts
+npm-agent scan /path/to/app [--ci]                       # scan the lockfile, write the install gate
+npm-agent guard bcrypt@5.1.1 --project /path/to/app --review
+npm-agent view                                           # read-only trace viewer, http://127.0.0.1:8765/
 ```
 
-- `--gate` ghi vào dự án: `allowScripts` trong `package.json` (định dạng npm 12: cho phép ghim `gói@phiên_bản: true`, chặn theo tên `gói: false`; gói chờ người xem không ghi nên vẫn bị chặn), `ignore-scripts=true` trong `.npmrc` (npm 11 vốn chạy script mặc định) và `npm-agent-report.md/json` có tóm tắt tiếng Việt và cảnh báo tên giống gói phổ biến.
-- Sau đó người dùng tự chạy lệnh in ra: `npm rebuild <các gói được duyệt> --ignore-scripts=false`. Khi lên npm 12, bỏ `ignore-scripts=true` khỏi `.npmrc` để npm dùng `allowScripts`.
-- `--review` hỏi người với từng gói agent chưa chắc (luật `HUMAN`); `--ci` trả mã lỗi khi còn gói bị chặn hoặc chờ (mẫu GitHub Actions: `docs/ci/npm-agent.yml`).
-- Bộ nhớ: kết quả quét được giữ theo `gói@phiên_bản` + integrity; gói lên phiên bản mới thì được so với bản cũ và điều tra lại.
-- Demo: `py -3.14 -m experiments.demo_project <run_id> A-LLM-X --project real --gate --review --memory reports/_memory/demo.json --pace 0.1`.
-
-## Không đưa lên Git
-
-`data/samples/` (mẫu độc thật), `reports/` (kết quả chạy), file `.tgz`, `sandbox/out/`, `docs/lms/`. Tài liệu nội bộ của nhóm (`docs/ke-hoach/`, `docs/giao-viec/`, `docs/brownfield/`, `docs/ban-giao/`, `archive/`) chỉ giữ trên máy.
+Then run the printed `npm rebuild <approved packages> --ignore-scripts=false` yourself. Known limits: false-positive rate ~0.33, results can vary between runs, the npm 12 format is checked against the npm 12.2.3 docs only, and there is **no license yet**: until the team picks one, the code is for reference only.
