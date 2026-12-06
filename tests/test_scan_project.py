@@ -222,3 +222,22 @@ def test_prepare_counts_only_for_non_registry_sources(tmp_path):
     assert _local_hook_info(tmp_path) == (False, [])  # registry tarball or unknown: npm does not run prepare
     assert _local_hook_info(tmp_path, "https://registry.npmjs.org/lib/-/lib-1.0.0.tgz") == (False, [])
     assert _local_hook_info(tmp_path, "git+ssh://git@github.com/x/lib.git#abc") == (True, ["prepare"])
+
+
+def test_changed_since_scans_only_new_or_bumped_packages(tmp_path):
+    from experiments.scan_project import locked_versions, scan_target
+
+    def lock(path, packages):
+        path.write_text(json.dumps({"lockfileVersion": 3, "packages": {
+            "": {"name": "app"}, **{f"node_modules/{n}": {"version": v, "hasInstallScript": True} for n, v in packages}}}),
+            encoding="utf-8")
+
+    old = tmp_path / "old-lock.json"
+    lock(old, [("a", "1.0.0"), ("b", "1.0.0")])
+    project = tmp_path / "app"
+    project.mkdir()
+    (project / "package.json").write_text('{"name": "app"}', encoding="utf-8")
+    lock(project / "package-lock.json", [("a", "1.0.0"), ("b", "1.1.0"), ("c", "2.0.0")])
+    assert locked_versions(old) == {("a", "1.0.0"), ("b", "1.0.0")}
+    report = scan_target(project_dir=project, changed_since=old, cache_dir=None, check_osv=False)
+    assert sorted(item["package"] for item in report["results"]) == ["b@1.1.0", "c@2.0.0"]
