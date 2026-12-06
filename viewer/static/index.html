@@ -70,6 +70,7 @@
           <button type="button" role="radio" data-view="summary">Tổng hợp lượt chạy</button>
           <button type="button" role="radio" data-view="compare">So sánh model</button>
           <button type="button" role="radio" data-view="benchmarks">Bảng &amp; Ma trận</button>
+          <button type="button" role="radio" data-view="gate">Cổng cài đặt</button>
         </div>
         <span class="model-pick" id="model-pick" role="group" aria-label="Chọn model (1 đến 3)" hidden></span>
       </div>
@@ -187,6 +188,17 @@
         </div>
         <div class="bench-toolbar" id="bench-toolbar" role="tablist" aria-label="Chọn nhóm bảng cần xem"></div>
         <div id="benchmarks-body" class="benchmarks-body"></div>
+      </section>
+
+      <!-- 5. Install gate (npm-agent-report.json written by tools/actions.py, read-only) -->
+      <section class="gate-view" id="gate-view" hidden aria-label="Cổng cài đặt của lượt chạy">
+        <div class="summary-head">
+          <div>
+            <h1 id="gate-title" class="package-name">Cổng cài đặt</h1>
+            <p class="package-subtitle">Đọc <code>npm-agent-report.json</code> của lượt chạy: gói bị chặn, được cho chạy script cài đặt hoặc chờ người xem. Trang chỉ hiển thị, không chạy lệnh nào.</p>
+          </div>
+        </div>
+        <div id="gate-body" class="summary-body"></div>
       </section>
     </section>
   </div>

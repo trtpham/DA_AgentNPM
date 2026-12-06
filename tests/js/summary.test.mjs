@@ -87,3 +87,39 @@ test("pickDefaultRun prefers real benchmark runs over alphabetical ablation runs
   assert.deepEqual(groups.featured, ["test-v1-a-llm-x", "test-v1-a-slm-x", "demo-live-npm"]);
   assert.deepEqual(groups.other, ["abl-no-alias-a-slm", "smoke1"]);
 });
+
+import { installGateView } from "../../viewer/static/summary.mjs";
+
+test("installGateView handles absent and invalid reports", () => {
+  assert.deepEqual(installGateView(null), { present: false });
+  assert.deepEqual(installGateView({ present: false }), { present: false });
+  assert.deepEqual(installGateView({ present: true, valid: false }), { present: true, valid: false });
+});
+
+test("installGateView counts, colours decisions and marks human decisions", () => {
+  const view = installGateView({
+    present: true, valid: true,
+    denied: ["a@1", "b@1"], approved: ["c@1"], pending: ["d@1"],
+    rebuild_command: ["npm", "rebuild", "c", "--ignore-scripts=false"],
+    packages: [
+      { package: "c@1", action: "approve", rule: "HUMAN", reasons: ["ok"], summary_vi: "Người duyệt cho chạy" },
+      { package: "a@1", action: "deny", rule: "R6", reasons: ["bad", 3] },
+      { package: "d@1", action: "review", rule: "R8", reasons: [], summary_vi: "  " },
+      { package: "x@1", action: "weird", rule: null },
+    ],
+    notes: ["dry-run"],
+  });
+  assert.deepEqual(view.counts, { denied: 2, approved: 1, pending: 1 });
+  assert.deepEqual(view.rows.map((r) => [r.tone, r.decisionText, r.who, r.rule]), [
+    ["ok", "Cho chạy", "người duyệt", "HUMAN"],
+    ["bad", "Chặn", "agent", "R6"],
+    ["warn", "Chờ người xem", "agent", "R8"],
+    ["muted", "Không rõ", "agent", "—"],
+  ]);
+  assert.equal(view.rows[0].summary, "Người duyệt cho chạy");
+  assert.equal(view.rows[2].summary, null);
+  assert.deepEqual(view.rows[1].reasons, ["bad"]);
+  assert.equal(view.rebuild, "npm rebuild c --ignore-scripts=false");
+  assert.deepEqual(view.notes, ["dry-run"]);
+  assert.equal(installGateView({ present: true, rebuild_command: null }).rebuild, null);
+});

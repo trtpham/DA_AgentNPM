@@ -391,7 +391,10 @@ def gate_project(project: Path, results: list[tuple[str, dict, dict]], run_dir: 
     """
     from tools.actions import write_policy
 
-    outcome = write_policy(str(project), [{"package": package, "decision": result.get("decision") or {}}
+    from experiments.gate_notes import name_warning, summary_vi
+
+    outcome = write_policy(str(project), [{"package": package, "decision": result.get("decision") or {},
+                                           "summary_vi": summary_vi(result), "name_warning": name_warning(package)}
                                           for package, result, _ in results], auto_approve=auto_approve)
     if not outcome["ok"]:
         return [(f"  cổng cài đặt lỗi: {outcome['error']}", "warn")]
@@ -411,6 +414,9 @@ def gate_project(project: Path, results: list[tuple[str, dict, dict]], run_dir: 
     if data["rebuild_command"]:
         lines.append(("  chạy script của gói đã duyệt (người dùng tự chạy khi đồng ý):", "dim"))
         lines.append((f"    {' '.join(data['rebuild_command'])}", "step"))
+    for row in data["packages"]:
+        if row.get("name_warning"):
+            lines.append((f"  cảnh báo tên: {row['package']} — {row['name_warning']}", "warn"))
     lines.append((f"  báo cáo: {run_dir / 'npm-agent-report.md'}", "dim"))
     return lines
 

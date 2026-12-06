@@ -222,7 +222,7 @@ code,kbd{font:.9em var(--mono)}
 kbd{display:inline-block;padding:0 5px;margin:0 2px;border:1px solid var(--line-strong);border-radius:4px;background:var(--surface-2);color:var(--muted);font-size:.75rem}
 
 /* Run Summary View */
-.summary-view,.benchmarks-view{display:flex;flex-direction:column;gap:14px;min-width:0}
+.summary-view,.benchmarks-view,.gate-view{display:flex;flex-direction:column;gap:14px;min-width:0}
 .benchmarks-body{display:flex;flex-direction:column;gap:14px}
 .bench-toolbar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:6px 8px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
 .bench-tab{background:transparent;border:1px solid transparent;border-radius:7px;padding:5px 12px;min-height:32px;font-size:.84rem;font-weight:600;color:var(--muted)}
@@ -532,3 +532,10 @@ input,select,button{accent-color:var(--mint)}
 input[type=range]{height:24px}
 .lane-head strong{color:var(--ink)}
 .timeline:empty::before{content:attr(data-empty);display:block;padding:24px 12px;color:var(--muted);text-align:center;border:1px dashed var(--line-strong);border-radius:10px}
+
+/* Install gate view */
+.kpi-card.warn strong{color:var(--amber)}
+.gate-table td{vertical-align:top}
+.gate-summary{margin:0 0 4px;color:var(--ink)}
+.gate-reasons{margin:0;padding-left:18px;color:var(--muted)}
+.gate-command{margin:0;padding:10px 12px;border-radius:8px;background:var(--surface-2);border:1px solid var(--line);font:500 .85rem/1.4 var(--mono);white-space:pre-wrap;word-break:break-all}

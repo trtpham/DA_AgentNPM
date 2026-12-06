@@ -403,9 +403,14 @@ def gate_results(report: dict) -> list[dict]:
     for item in report["results"]:
         if item.get("tier") == "tier0_no_hook":
             continue  # nothing to run at install time
-        decision = item.get("decision") if isinstance(item.get("decision"), dict) else {
+        from experiments.encoding import decode_fields
+
+        decision = decode_fields(item["decision"]) if isinstance(item.get("decision"), dict) else {
             "action": "review", "label": "suspicious", "rule": "pending", "reasons": ["not scanned by the agent yet"]}
-        rows.append({"package": item["package"], "decision": decision})
+        from experiments.gate_notes import name_warning, summary_vi
+
+        rows.append({"package": item["package"], "decision": decision,
+                     "summary_vi": summary_vi({"decision": decision}), "name_warning": name_warning(item["package"])})
     return rows
 
 
@@ -441,17 +446,20 @@ def main() -> None:
     if args.project is None and not args.package:
         parser.error("provide --project <dir> or at least one --package <spec>")
 
-    report = scan_target(
-        project_dir=args.project,
-        package_specs=args.package,
-        variant=args.variant,
-        run_id=args.run_id,
-        reports_dir=args.reports,
-        cache_dir=args.cache_dir,
-        run_agent=args.scan,
-        check_osv=not args.no_osv,
-        osv_all=args.osv_all,
-    )
+    import contextlib
+
+    with contextlib.redirect_stdout(sys.stderr):  # run_isolated prints one JSON line per package
+        report = scan_target(
+            project_dir=args.project,
+            package_specs=args.package,
+            variant=args.variant,
+            run_id=args.run_id,
+            reports_dir=args.reports,
+            cache_dir=args.cache_dir,
+            run_agent=args.scan,
+            check_osv=not args.no_osv,
+            osv_all=args.osv_all,
+        )
     if args.json:
         print(json.dumps(report, ensure_ascii=False, indent=2))
     else:

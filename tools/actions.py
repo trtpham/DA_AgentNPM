@@ -73,19 +73,29 @@ def write_policy(project_dir: str, results: list[dict], auto_approve: bool = Tru
             if action not in ("approve", "review", "deny"):
                 raise ValueError("invalid decision action")
             rows.append({"package": package, "action": action, "label": decision.get("label"),
-                         "rule": decision.get("rule"), "reasons": list(decision.get("reasons") or [])[:3]})
+                         "rule": decision.get("rule"), "reasons": list(decision.get("reasons") or [])[:3],
+                         **({"summary_vi": str(item["summary_vi"])[:300]} if item.get("summary_vi") else {}),
+                         **({"name_warning": str(item["name_warning"])[:200]} if item.get("name_warning") else {})})
     except (OSError, ValueError, TypeError) as error:
         return {"ok": False, "data": None, "error": str(error)[:300]}
 
     allow = manifest.get("allowScripts") if isinstance(manifest.get("allowScripts"), dict) else {}
     denied, approved, pending = [], [], []
+    # npm 12 (docs of approve-/deny-scripts, 12.2.3): approvals are pinned `pkg@1.2.3`; denials are
+    # name-only `pkg: false` and block every version; an existing false always wins over an approval.
     for row in rows:
+        name = row["package"].rsplit("@", 1)[0]
         if row["action"] == "deny":
-            allow[row["package"]] = False  # security first: a deny always wins
+            for key in [key for key in allow if key == name or key.rsplit("@", 1)[0] == name and key != name]:
+                del allow[key]  # drop pinned approvals of the same package
+            allow[name] = False
             denied.append(row["package"])
         elif row["action"] == "approve" and row["rule"] == "HUMAN":
-            allow[row["package"]] = True  # an explicit decision of the person reviewing, after the evidence
+            allow.pop(name, None) if allow.get(name) is False else None  # the person's explicit choice
+            allow[row["package"]] = True
             approved.append(row["package"])
+        elif allow.get(name) is False:
+            pending.append(row["package"])  # denied earlier: never re-allowed silently
         elif row["action"] == "approve" and auto_approve and row["package"] not in allow:
             allow[row["package"]] = True
             approved.append(row["package"])
@@ -102,11 +112,13 @@ def write_policy(project_dir: str, results: list[dict], auto_approve: bool = Tru
     report = {"denied": denied, "approved": approved, "pending": pending, "rebuild_command": rebuild,
               "packages": rows,
               "notes": ["npm 11 ignores allowScripts; .npmrc ignore-scripts=true blocks every install script.",
-                        "On npm 12, remove ignore-scripts=true from .npmrc: it overrides the allowScripts list."]}
+                        "On npm 12, remove ignore-scripts=true from .npmrc: it overrides the allowScripts list.",
+                        "npm 12 matches pinned pkg@version approvals only when package-lock.json has `resolved` URLs."]}
     (project / "npm-agent-report.json").write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n",
                                                    encoding="utf-8")
-    table = ["| Gói | Quyết định | Luật | Lý do |", "| --- | --- | --- | --- |"]
-    table += [f"| `{row['package']}` | {row['action']} | {row['rule'] or '—'} | {'; '.join(row['reasons'])[:150]} |"
+    table = ["| Gói | Quyết định | Luật | Tóm tắt | Cảnh báo tên |", "| --- | --- | --- | --- | --- |"]
+    table += [f"| `{row['package']}` | {row['action']} | {row['rule'] or '—'} | "
+              f"{(row.get('summary_vi') or '; '.join(row['reasons']))[:150]} | {row.get('name_warning') or ''} |"
               for row in rows]
     lines = ["# Báo cáo cổng cài đặt npm-agent", "", f"Chặn: {len(denied)} · cho chạy: {len(approved)} · "
              f"chờ người xem: {len(pending)}", "", *table, ""]

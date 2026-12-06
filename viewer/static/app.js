@@ -3,7 +3,7 @@
 import {explainStep, previewOf} from '/office/explain.mjs';
 import {roomFor} from '/office/events.mjs';
 import {ruleLadder, ruleSentence, TERMS} from '/office/rules.mjs';
-import {behaviorTriplet, extractSnippet, filterSummaryCases, fmtMetric, partitionRuns, pickDefaultRun, sandboxFromEvents} from '/summary.mjs';
+import {installGateView, behaviorTriplet, extractSnippet, filterSummaryCases, fmtMetric, partitionRuns, pickDefaultRun, sandboxFromEvents} from '/summary.mjs';
 import {icon, iconLabel, initPrefs} from '/ui.mjs';
 
 const LABELS = {benign: 'Lành tính', suspicious: 'Đáng ngờ', malicious: 'Độc hại'};
@@ -751,7 +751,7 @@ function selectPackage(pkg, keepView = false) {
   }
   $('package-name').textContent = pkg;
   $('reviewed-toggle').checked = state.reviewed.has(reviewKey(pkg));
-  if (!keepView && state.view === 'summary') setView('single');
+  if (!keepView && (state.view === 'summary' || state.view === 'gate')) setView('single');
   syncViewHash();
   $('office-link').href = `/office#mode=single&${linkFor(pkg)}`;
   render();
@@ -936,12 +936,13 @@ async function loadPackages(selectFirst, wanted) {
   renderRunOverview();
   applyPackageFilter();
   if (state.view === 'summary') renderSummary();
+  if (state.view === 'gate') renderGate();
   const target = wanted && packages.some((item) => item.package === wanted) ? wanted
     : selectFirst && packages.length ? packages[0].package : null;
-  if (target) selectPackage(target, state.view === 'summary');
+  if (target) selectPackage(target, state.view === 'summary' || state.view === 'gate');
   else if (wanted && !packages.some((item) => item.package === wanted)) {
     // Deep-linked package without trace (e.g. extraction error)
-    selectPackage(wanted, state.view === 'summary');
+    selectPackage(wanted, state.view === 'summary' || state.view === 'gate');
   } else if (!packages.length && selectFirst) {
     resetSingleView();
   }
@@ -1335,7 +1336,7 @@ function switchModel(run) {
 
 function renderModelPick(siblings) {
   const box = $('model-pick');
-  box.hidden = siblings.length < 2 || state.view === 'summary' || state.view === 'benchmarks';
+  box.hidden = siblings.length < 2 || state.view === 'summary' || state.view === 'benchmarks' || state.view === 'gate';
   if (box.hidden) return;
   const missingTlmX = !siblings.some((r) => /a-tlm/i.test(r)) && /-x$/i.test(state.run);
   const appendTlmHelp = () => {
@@ -2246,6 +2247,94 @@ async function renderBenchmarks() {
   }
 }
 
+// --- Install gate view (uses /api/runs/<run>/install-gate, reads npm-agent-report.json only) --------
+async function renderGate() {
+  const view = $('gate-view');
+  if (view.hidden || !state.run) return;
+  const run = state.run;
+  $('gate-title').textContent = `Cổng cài đặt: ${run}`;
+  const body = $('gate-body');
+  body.replaceChildren(el('p', 'pending-copy', 'Đang nạp cổng cài đặt…'));
+  let data;
+  try {
+    data = installGateView(await getJson(`/api/runs/${encodeURIComponent(run)}/install-gate`));
+  } catch (error) {
+    if (run === state.run) body.replaceChildren(el('p', 'error-copy', `Không nạp được cổng cài đặt: ${error.message}`));
+    return;
+  }
+  if (run !== state.run || view.hidden) return;
+  if (!data.present) {
+    body.replaceChildren(el('p', 'outcome-meta', 'Lượt này chưa chạy cổng cài đặt.'));
+    return;
+  }
+  if (!data.valid) {
+    body.replaceChildren(el('p', 'error-copy', 'File npm-agent-report.json không đọc được.'));
+    return;
+  }
+  body.replaceChildren();
+
+  const kpis = el('div', 'kpi-grid');
+  const kpi = (label, value, tone) => {
+    const card = el('div', `kpi-card ${tone}`);
+    card.append(el('small', null, label), el('strong', null, String(value)));
+    kpis.append(card);
+  };
+  kpi('Chặn', data.counts.denied, 'bad');
+  kpi('Cho chạy', data.counts.approved, 'ok');
+  kpi('Chờ người xem', data.counts.pending, 'warn');
+  body.append(kpis);
+
+  const card = el('section', 'panel-card');
+  card.append(el('h2', 'card-title', `Quyết định từng gói (${data.rows.length})`));
+  if (data.rows.length) {
+    const scroll = el('div', 'table-scroll');
+    const table = el('table', 'bench-table gate-table');
+    const head = el('tr');
+    for (const name of ['Gói', 'Quyết định', 'Luật', 'Người quyết', 'Lý do']) head.append(el('th', null, name));
+    const thead = el('thead');
+    thead.append(head);
+    const tbody = el('tbody');
+    for (const row of data.rows) {
+      const tr = el('tr');
+      tr.append(el('td', 'mono-cell', row.package));
+      const decision = el('td');
+      decision.append(el('span', `pill ${row.tone}`, row.decisionText));
+      tr.append(decision, el('td', 'mono-cell', row.rule), el('td', null, row.who));
+      const reasons = el('td');
+      if (row.summary) reasons.append(el('p', 'gate-summary', row.summary));
+      if (row.reasons.length) {
+        const list = el('ul', 'gate-reasons');
+        for (const reason of row.reasons) list.append(el('li', null, reason));
+        reasons.append(list);
+      }
+      if (!row.summary && !row.reasons.length) reasons.textContent = '—';
+      tr.append(reasons);
+      tbody.append(tr);
+    }
+    table.append(thead, tbody);
+    scroll.append(table);
+    card.append(scroll);
+  } else {
+    card.append(el('p', 'outcome-meta', 'Không có gói nào trong báo cáo.'));
+  }
+  body.append(card);
+
+  const rebuildCard = el('section', 'panel-card');
+  rebuildCard.append(el('h2', 'card-title', 'Lệnh chạy lại script cho gói được cho phép'));
+  rebuildCard.append(data.rebuild ? el('pre', 'gate-command', data.rebuild)
+    : el('p', 'outcome-meta', 'Không có gói nào cần chạy lại script.'));
+  body.append(rebuildCard);
+
+  if (data.notes.length) {
+    const notesCard = el('section', 'panel-card');
+    notesCard.append(el('h2', 'card-title', 'Ghi chú'));
+    const list = el('ul', 'gate-reasons');
+    for (const note of data.notes) list.append(el('li', null, note));
+    notesCard.append(list);
+    body.append(notesCard);
+  }
+}
+
 function setView(view) {
   state.view = view;
   document.body.dataset.view = view;
@@ -2254,12 +2343,14 @@ function setView(view) {
   $('summary-view').hidden = view !== 'summary';
   $('compare').hidden = view !== 'compare';
   $('benchmarks-view').hidden = view !== 'benchmarks';
+  $('gate-view').hidden = view !== 'gate';
   if (view !== 'compare') stopSide();
   syncViewHash();
   if (state.run) renderModelPick(siblingsOf(state.run));
   if (view === 'summary') renderSummary();
   if (view === 'compare') renderCompare();
   if (view === 'benchmarks') renderBenchmarks();
+  if (view === 'gate') renderGate();
 }
 
 function syncViewHash() {
@@ -2267,7 +2358,8 @@ function syncViewHash() {
   const extra = state.view === 'compare'
     ? `&view=compare${state.models.size ? `&models=${[...state.models].join(',')}` : ''}`
     : state.view === 'summary' ? '&view=summary'
-      : state.view === 'benchmarks' ? '&view=benchmarks' : '';
+      : state.view === 'benchmarks' ? '&view=benchmarks'
+        : state.view === 'gate' ? '&view=gate' : '';
   history.replaceState(null, '', `#${linkFor(state.pkg)}${extra}`);
 }
 
@@ -2372,7 +2464,7 @@ async function init() {
   for (const button of document.querySelectorAll('.view-mode button')) button.addEventListener('click', () => setView(button.dataset.view));
   state.models = new Set((params.get('models') || '').split(',').filter((name) => ['LLM', 'SLM', 'TLM'].includes(name)));
   const askedView = params.get('view');
-  setView(askedView === 'compare' ? 'compare' : askedView === 'summary' ? 'summary' : askedView === 'benchmarks' ? 'benchmarks' : 'single');
+  setView(['compare', 'summary', 'benchmarks', 'gate'].includes(askedView) ? askedView : 'single');
   $('side-play').addEventListener('click', playSide);
   $('side-scrub').addEventListener('input', (event) => { stopSide(); setSideClock(Number(event.target.value)); });
   $('export-md').addEventListener('click', () => { exportReport(); document.querySelector('.share-menu').open = false; });
@@ -2384,7 +2476,7 @@ async function init() {
     const run = next.get('run');
     const pkg = next.get('pkg');
     const v = next.get('view');
-    if (v && ['single', 'summary', 'compare', 'benchmarks'].includes(v) && v !== state.view) setView(v);
+    if (v && ['single', 'summary', 'compare', 'benchmarks', 'gate'].includes(v) && v !== state.view) setView(v);
     if (run && run !== state.run && state.runs.includes(run)) {
       stopReplay();
       stopPolling();
