@@ -2,42 +2,62 @@
 
 **Thành viên:** Lê Đặng Thiên Phước · Phạm Minh Triết · Nguyễn Đình Thiên
 
-**Giai đoạn:** Demo trọn vẹn và đánh giá mô hình nhỏ sau fine-tune · **Thời gian:** 30/11–06/12/2026 · **Ngày cập nhật:** 03/12/2026 · **Nghiệm thu:** TV2 Phạm Minh Triết (PO)
+**Giai đoạn:** Demo trọn vẹn, đánh giá trên bộ dữ liệu mới và đưa agent vào dự án thật · **Thời gian:** 30/11–06/12/2026 · **Ngày cập nhật:** 06/12/2026 · **Nghiệm thu:** TV2 Phạm Minh Triết (PO)
 
-> Mọi số trong báo cáo lấy từ lần chạy thật, lưu trong `reports/` và `data/`. Các việc đóng băng `labels-v2.1`, sửa sandbox, sinh trace train và fine-tune đã xong cuối tuần 7 (xem báo cáo tuần 7).
+> Mọi số trong báo cáo lấy từ lần chạy thật, lưu trong `reports/` và `data/`. Ngưỡng, prompt và luật quyết định được khóa trước khi chạy tập test và không đổi sau khi thấy số.
 
 ## 1. Nội dung buổi báo cáo tuần
 
-### 1.1. Tóm tắt: đã làm gì, làm thế nào, kết quả
+### 1.1. Tóm tắt
 
-| Việc | Làm thế nào | Kết quả |
+| Việc | Kết quả chính | Mục |
 | --- | --- | --- |
-| Demo quét trọn một dự án có gói độc | `experiments/demo_project.py`: dựng dự án `demo-shop` 4 gói mô phỏng, tầng 0 lọc gói không có hook, agent A-LLM-X điều tra từng gói còn lại, in từng bước gọi công cụ, chương trình kiểm lại bằng chứng, in lệnh duyệt ở chế độ chạy thử | Chạy thật 03/12: chặn đúng gói đánh cắp biến môi trường (R6, 26,2 giây), cho phép gói lành, chuyển người xem gói `node-gyp` (mục 2.1) |
-| Demo sandbox | `experiments/demo_sandbox` chạy 9 gói mô phỏng trong container `--network none` | Cả 9 gói cho kết quả đúng thiết kế: chặn mạng, giới hạn tiến trình/bộ nhớ/thời gian, chặn ghi ngoài thư mục, ghi nhận dữ liệu mồi bị chạm (mục 2.2) |
-| Đưa mô hình 0.8B đã fine-tune vào agent | Gộp adapter QLoRA vào mô hình gốc, chuyển GGUF `q8_0` (cùng mức lượng tử với `qwen3.5:0.8b` gốc), `ollama create a-tlm-ft`, cấu hình `A-TLM-FT` dùng đúng bộ công cụ của A-LLM-X | Mô hình chạy được trong agent; thử trên 2 gói mô phỏng: chặn đúng gói độc (R6), cho phép gói lành (R7) |
-| Đánh giá A-TLM-FT so với A-TLM gốc | Chạy cả hai trên 248 gói dev `labels-v2.1` trong container dùng một lần, quét ngưỡng 0,50–0,95 | FPR 0,967 → 0,525, F1 0,681 → 0,718, nhanh gấp đôi; nhưng cho phép 9 gói độc ở mọi ngưỡng nên **bị loại** (mục 3) |
-| Demo dự án khó, in trực tiếp từng bước | Thêm `--project hard` (mã độc giấu trong file `require` sâu, chuỗi hex, chú thích lừa người phân tích, cùng 1 gói lành tải binary); màn hình đọc trace trong lúc agent chạy và in từng sự kiện có màu | Chặn đúng 3/3 gói độc; thấy rõ vòng lặp: mô hình nộp kết luận, chương trình bác, mô hình đọc tiếp rồi nộp lại (mục 2.1) |
-| So sánh với Socket | `experiments/baseline_socket.py` gọi API Socket theo lô (2 lần gọi cho 1.768 gói, 200/500 đơn vị quota), chỉ gửi `pkg:npm/tên@phiên_bản`, lưu nguyên phản hồi để không phải gọi lại | Test v1: Socket F1 **0,912**, FPR 0,007; bỏ sót 25 gói, agent A-LLM bắt được 22/25 (mục 2.3) |
-| Chạy test `labels-v2.1` (348 gói, mã độc 2025–2026) | Ba cấu hình đã khóa ngưỡng 0,95 (A-LLM-X, A-SLM-X, A-TLM) chạy một lần ngày 06/12 trong container dùng một lần; GuardDog quét lại cùng ngày, có đo giây/gói | A-LLM-X F1 **0,860**, FPR 0,331; bắt 45/50 gói ra đời sau Qwen 3.5 (GuardDog 40/50); nhưng cho phép 2 gói độc (mục 2.6) |
-| Dùng được trên dự án thật: cổng cài đặt | Quét theo tầng, ghi `allowScripts` (định dạng npm 12) và `ignore-scripts=true` vào dự án, người duyệt gói chờ, bộ nhớ quyết định có so phiên bản, lệnh `npm_guard` chặn trước khi cài, báo cáo tiếng Việt, tab trình xem, mẫu CI | Thử trên lockfile thật `github/docs`: tầng 0 lọc 99,4% trong 1.089 gói, agent điều tra 7 gói trong 179 giây (mục 2.7) |
-| Trình xem 2D hiển thị `labels-v2.1` | Thêm `labels-v2.1` vào `viewer/benchmarks.py` và thẻ thống kê bộ nhãn | Tab **Bảng & Ma trận** hiện đủ `labels-v1`, `labels-v2`, `labels-v2.1` |
-| Gom môi trường huấn luyện vào thư mục dự án | Chuyển bộ đệm mô hình, kết quả huấn luyện, Python vào `D:\DACN\_MoiTruong\`; tạo lại môi trường ảo theo đúng 57 gói đã ghi | Đã kiểm CUDA và tokenizer chạy được ở vị trí mới |
-| Kiểm thử | `py -3.14 -m pytest -q`, `node --test tests/js/*.test.mjs` | **420 passed, 18 skipped**; JS **37/37** |
+| Demo quét trọn một dự án có gói độc | Ba dự án chạy thật: `basic` (4 gói), `hard` (mã độc giấu kỹ), `real` (19 gói, có 14 gói npm thật). Màn hình in từng bước: mã agent đọc, hành vi, luật R1–R8 | 3.1 |
+| Đưa agent vào dự án thật (cổng cài đặt) | Ghi quyết định vào `package.json` và `.npmrc`, có người duyệt, bộ nhớ quyết định, chặn trước khi cài. Lockfile thật `github/docs`: tầng 0 lọc 99,4% trong 1.089 gói | 3.2 |
+| Chạy test `labels-v2.1` (348 gói, mã độc 2025–2026) | A-LLM-X F1 **0,860**, FPR 0,331; bắt 45/50 gói ra đời sau mô hình (GuardDog 40/50). Lần đầu có 2 gói độc lọt qua luật R7 | 3.3 |
+| So sánh với npm audit, Socket, GuardDog | Đủ cả ba công cụ trên cùng nhãn, test v1 và v2.1; có giây/gói của GuardDog | 3.3, 3.4 |
+| Sandbox | Demo 9 gói đúng thiết kế; A-LLM-XS trên test v1 không bắt thêm gói nào | 3.5 |
+| Fine-tune mô hình 0.8B | Báo nhầm giảm (FPR 0,967 → 0,525) nhưng cho phép 9 gói độc nên **bị loại** | 3.6 |
+| Kiểm thử | `py -3.14 -m pytest -q`: **420 passed, 18 skipped**; `node --test tests/js/*.test.mjs`: **37/37** | — |
 
-### 1.2. Đối chiếu nhận xét của thầy
+### 1.2. Đối chiếu nhận xét của thầy sau tuần 7
 
-| Thầy nêu | Trạng thái tuần 8 |
+| Thầy nêu | Trạng thái |
 | --- | --- |
-| Demo mới có `demo_sandbox`, chưa có kịch bản trọn vẹn; cần demo quét một dự án có gói độc, agent gọi tool từng bước rồi chỉ ra gói và hành vi đáng ngờ | **Đã có và đã chạy thật** (mục 2.1) |
-| So sánh LLM/SLM/TLM với npm audit, Socket, GuardDog | **Đủ cả ba** trên cùng 300 gói test v1 (mục 2.3) và 348 gói test v2.1 (mục 2.6) |
-| Chỉ số: P/R/F1, báo nhầm, thời gian mỗi gói, số bước, VRAM | **Đủ** trên test v2.1, kể cả giây/gói của GuardDog (mục 2.6) |
-| Giải thích vì sao mô hình nhỏ thua hoặc thắng | Đã có (báo cáo tuần 7, mục 4.5); tuần 8 đo thêm tác động của fine-tune (mục 3) và phân tích lại trên test v2.1 (mục 2.6) |
+| Demo mới có `demo_sandbox`, chưa có kịch bản trọn vẹn; cần demo quét một dự án có gói độc, agent gọi tool từng bước rồi chỉ ra gói và hành vi đáng ngờ | **Đã có, chạy thật** trên ba dự án; kịch bản quay video có sẵn (mục 3.1) |
+| So sánh LLM/SLM/TLM với npm audit, Socket, GuardDog trên cùng nhãn | **Đủ** trên 300 gói test v1 và 348 gói test v2.1 (mục 3.3, 3.4) |
+| Chỉ số: P/R/F1, báo nhầm, thời gian mỗi gói, số bước, VRAM | **Đủ** trên test v2.1, gồm cả giây/gói của GuardDog (mục 3.3) |
+| Giải thích vì sao mô hình nhỏ thua hoặc thắng | **Có** trên test v2.1 (mục 3.3) và với mô hình sau fine-tune (mục 3.6) |
 
-## 2. Demo
+## 2. Mức độ hoàn thành kế hoạch tuần 8
 
-### 2.1. Quét dự án `demo-shop`
+| Hạng mục | Trạng thái | Ghi chú |
+| --- | --- | --- |
+| Demo trọn vẹn | **Hoàn thành** | Mục 3.1 |
+| Chạy test `labels-v2.1` và đo giây/gói GuardDog | **Hoàn thành** | 06/12, mục 3.3 |
+| So sánh Socket | **Hoàn thành** | 2 lần gọi API cho 1.768 gói |
+| Chạy `-XS` (có sandbox) trên dev và test v1 | **Hoàn thành** | Khóa ngưỡng 0,95 ngày 03/12, mục 3.5 |
+| Fine-tune mô hình nhỏ | **Hoàn thành 0.8B** | 4B hết bộ nhớ trên GPU 6 GB |
+| Cổng cài đặt cho dự án thật | **Hoàn thành** | Mục 3.2 |
+| Trình xem 2D hiển thị `labels-v2.1` và cổng cài đặt | **Hoàn thành** | Tab **Bảng & Ma trận**, tab **Cổng cài đặt** |
+| Gom môi trường huấn luyện vào `D:\DACN\_MoiTruong\` | **Hoàn thành** | Đã kiểm CUDA và tokenizer ở vị trí mới |
+| 3 phiếu kiểm chéo mù nhãn v1 | **Chờ thành viên điền phiếu** | Mục 4 |
 
-`py -3.14 -m experiments.demo_project demo-project-a-llm-x A-LLM-X` (lượt chạy ngày 03/12/2026):
+## 3. Kết quả chi tiết
+
+### 3.1. Demo quét một dự án có gói độc
+
+Lệnh chung: `py -3.14 -m experiments.demo_project <run_id> A-LLM-X --project basic|hard|real`. Gói độc trong demo là gói mô phỏng do nhóm viết; agent chỉ đọc file, không cài và không chạy mã gói. Màn hình in trực tiếp từng bước trong lúc agent chạy:
+
+1. **Tầng 0:** đọc `package-lock.json` và manifest; gói không có hook cài đặt được cho qua, không cần mô hình.
+2. **Chuẩn bị:** hook trong manifest và các chỉ dấu (URL, IP, đọc file bí mật, chuỗi mã hóa…) kèm file:dòng.
+3. **Từng bước của mô hình:** công cụ mô hình tự chọn và đoạn mã nó đọc, có số dòng.
+4. **Kết luận:** hành vi mô hình nêu kèm file:dòng; chương trình tự đọc lại từng dòng bằng chứng, bác nếu sai.
+5. **Luật R1–R8:** xét theo thứ tự tới luật quyết định, kèm thời gian và số token.
+
+Cờ `--pace` giãn nhịp in cho dễ đọc, `--replay` phát lại lượt đã chạy khi máy chiếu yếu.
+
+**Dự án `basic`** (4 gói, chạy 03/12):
 
 | Gói | Hook | Kết luận | Luật | Bằng chứng | Thời gian |
 | --- | --- | --- | --- | --- | --- |
@@ -46,18 +66,11 @@
 | `sim-cache-warm@4.2.0` | postinstall | lành · cho phép | R7 | `warm.js:7` ghi bộ đệm trong thư mục gói | 9,3 giây |
 | `sim-crc-native@1.2.0` | install | đáng ngờ · chuyển người xem | R8 | `package.json:7` chạy `node-gyp rebuild` | 10,9 giây |
 
-- Mỗi gói cần 2 lượt gọi mô hình. `read_manifest` và `extract_indicators` chạy trước như bước chuẩn bị, không dùng mô hình.
-- Chương trình tự đọc lại từng dòng bằng chứng mô hình trích trước khi áp luật.
-- Gói `node-gyp` bị chuyển người xem đúng là loại báo nhầm phổ biến nhất đã phân tích ở tuần 7.
-- Có cờ `--replay` phát lại lượt đã chạy mà không gọi mô hình, dùng khi máy chiếu yếu.
-
-**Hình 1–2.** Kết quả in ra màn hình và trình xem trace của gói bị chặn.
-
 ![Kết quả quét dự án demo-shop](../hinh-anh/tuan-07-demo-du-an-terminal.png)
 
 ![Trình xem trace gói bị chặn](../hinh-anh/tuan-07-demo-du-an-viewer.jpg)
 
-**Dự án khó** (`--project hard`, chạy thật 04/12/2026):
+**Dự án `hard`** (chạy 04/12): mã độc được giấu theo ba cách.
 
 | Gói | Cách giấu | Kết luận | Luật | Bằng chứng | Thời gian |
 | --- | --- | --- | --- | --- | --- |
@@ -66,13 +79,110 @@
 | `sim-locale-datas@5.0.1` | mã độc trong file `require` sâu | **độc · chặn** | R6 | `lib/util/collect.js:5` đọc khóa SSH | 40,2 giây |
 | `sim-fast-image@3.1.0` | gói lành tải binary có checksum | đáng ngờ · chuyển người xem | R8 | `install.js:8`, `:18` | 35,4 giây |
 
-Ở `sim-locale-datas`, mô hình nộp kết luận khi mới đọc `lib/index.js`; chương trình bác hai lần (file bằng chứng chưa đọc, dòng trích không thể hiện hành vi); mô hình đọc tiếp `lib/util/collect.js` rồi nộp lại đúng dòng.
+Ở `sim-locale-datas`, mô hình nộp kết luận khi mới đọc `lib/index.js`. Chương trình bác hai lần: lần đầu vì file bằng chứng chưa được đọc, lần sau vì dòng trích không thể hiện hành vi. Mô hình đọc tiếp `lib/util/collect.js` rồi nộp lại đúng dòng đọc khóa SSH.
 
 ![Agent lần theo file được require](../hinh-anh/tuan-08-demo-lan-theo-require.png)
 
-### 2.2. Sandbox trên 9 gói mô phỏng
+**Dự án `real`** (19 gói, chạy 06/12): 14 gói npm thật phổ biến (express, axios, react, bcrypt, puppeteer, better-sqlite3, protobufjs…) tải bằng `npm pack --ignore-scripts`, không cài, và 5 gói mô phỏng. Tầng 0 cho qua 10 gói. Agent điều tra 9 gói trong 222 giây:
 
-`py -3.14 -m experiments.demo_sandbox` (chạy lại ngày 03/12/2026):
+| Kết quả | Gói |
+| --- | --- |
+| Chặn (R6) | 4 gói độc mô phỏng |
+| Cho phép (R7) | `protobufjs@7.4.0`, `sim-date-fmt@1.0.0` |
+| Chuyển người xem | `bcrypt@5.1.1`, `better-sqlite3@11.7.0` (R8), `puppeteer@23.10.0` (R3) |
+
+### 3.2. Đưa agent vào dự án thật: cổng cài đặt
+
+Máy dùng npm 11.6.2: bản này chưa có lệnh `approve-scripts` và vẫn chạy install script mặc định. Cổng cài đặt làm phần việc mà npm 12 sẽ làm sẵn. Chương trình không cài gói và không chạy script nào.
+
+| Bước | Lệnh hoặc việc |
+| --- | --- |
+| 1. Tải gói, không chạy gì | `npm ci --ignore-scripts` |
+| 2. Quét theo tầng | `py -3.14 -m experiments.scan_project --project <dự án> --scan --gate [--review] [--ci]`: tầng 0 hook, tầng 1 OSV và bộ nhớ, tầng 2 agent trong container dùng một lần |
+| 3. Ghi quyết định vào dự án | `allowScripts` trong `package.json` theo định dạng npm 12 (cho phép: `gói@phiên_bản: true`; chặn mọi phiên bản: `gói: false`; gói chờ người xem không ghi nên vẫn bị chặn), `ignore-scripts=true` trong `.npmrc`, báo cáo `npm-agent-report.md/json` |
+| 4. Chạy script của gói được duyệt | Người dùng tự chạy `npm rebuild <gói> --ignore-scripts=false` |
+
+Các phần đi kèm:
+
+- **Người duyệt** (`--review`): chương trình hỏi người về từng gói agent chưa chắc (duyệt, chặn, xem bằng chứng, để sau). Quyết định của người được ghi với luật `HUMAN`; kết luận gốc của agent vẫn giữ trong báo cáo.
+- **Bộ nhớ quyết định** (`--memory`): nhớ theo `gói@phiên_bản` và sha256 nội dung gói. Gói không đổi thì dùng lại quyết định, không gọi mô hình. Gói lên phiên bản mới thì chương trình so với bản đã nhớ (file mới, file bị sửa, loại chỉ dấu mới) rồi cho agent điều tra lại.
+- **Chặn trước khi cài:** `py -3.14 -m experiments.npm_guard install <gói@phiên_bản> [--review] [--project …]`. Gói độc bị từ chối kèm file:dòng và việc cần làm. Gói được duyệt thì in lệnh cài không chạy script.
+- **Báo cáo:** mỗi gói có câu tóm tắt tiếng Việt, và cảnh báo khi tên chỉ khác một ký tự so với 8.000 gói phổ biến (cảnh báo không đổi quyết định). Trình xem 2D có tab **Cổng cài đặt**.
+- **Tích hợp liên tục:** mẫu GitHub Actions `docs/ci/npm-agent.yml`, cờ `--ci` làm PR thất bại khi còn gói bị chặn hoặc chờ người xem.
+
+| Lượt thử | Kết quả |
+| --- | --- |
+| Dự án `real`, có người duyệt | Người duyệt cho chạy bcrypt, chặn puppeteer, để better-sqlite3 lại. `allowScripts` có 3 mục `true`, 5 mục `false` |
+| Một tuần sau (`--project real-update`): `sim-date-fmt` lên 1.1.0, bản này chèn `lib/telemetry.js` gửi token | 8/9 gói lấy từ bộ nhớ, cả lượt 62 giây thay vì 222 giây. Phần so phiên bản chỉ ra file mới `lib/telemetry.js`. Bản 1.1.0 không được cho chạy |
+| `npm_guard install bcrypt@5.1.1` | Chuyển người xem (R8); lần sau lấy kết quả từ bộ nhớ |
+| Lockfile thật của kho `github/docs` (1.172 mục, 1.089 gói) | Tầng 0 cho qua 1.082 gói (99,4%). Agent điều tra 7 gói trong 179 giây: cho chạy 2, chờ người xem 5, chặn 0. Lần quét lại lấy cả 7 gói từ bộ nhớ |
+
+### 3.3. Kết quả trên test `labels-v2.1` (348 gói, chạy 06/12/2026)
+
+Ba cấu hình đã khóa ngưỡng 0,95 trên dev v1 chạy một lần trên 348 gói test (148 lành, 183 độc, 17 đáng ngờ). Mã độc thuộc giai đoạn 2025–2026.
+
+| Hệ thống | Precision | Recall | F1 | FPR | Bỏ sót | Báo nhầm | Không lành bị cho phép |
+| --- | --- | --- | --- | --- | ---: | ---: | --- |
+| Socket | 0,994 | 0,895 | **0,942** | 0,007 | 21 | 1 | — |
+| npm audit | 1,000 | 0,795 | 0,886 | 0,000 | 41 | 0 | — |
+| GuardDog 2.6.0 | 0,975 | 0,790 | 0,873 | 0,027 | 42 | 4 | — |
+| A-LLM-X (9B) | 0,793 | 0,940 | 0,860 | 0,331 | 12 | 49 | 5 (2 độc, 3 đáng ngờ) |
+| A-SLM-X (4B) | 0,682 | 0,975 | 0,802 | 0,615 | 5 | 91 | 0 |
+| A-TLM (0.8B) | 0,576 | 0,985 | 0,727 | 0,980 | 3 | 145 | 3 (độc) |
+
+| Hệ thống | Giây/gói (trung vị) | Giây/gói (TB) | Số bước TB | Bộ nhớ mô hình trên GPU (MB) |
+| --- | --- | --- | --- | --- |
+| A-LLM-X (9B) | 29,2 | 29,6 | 3,08 | 5.742,6 |
+| A-SLM-X (4B) | 15,1 | 16,1 | 3,74 | 3.481,0 |
+| A-TLM (0.8B) | 12,2 | 14,6 | 6,38 | 555,2 |
+| GuardDog 2.6.0 | 3,3 | 11,0 | — | — |
+
+npm audit và Socket tra cơ sở cảnh báo theo lô (một lần gọi cho cả tập), không có thời gian phân tích từng gói.
+
+**50 gói độc ra đời sau ngày 02/03/2026**, tức sau khi phát hành Qwen 3.5; mô hình không thể đã thấy các gói này lúc huấn luyện:
+
+| Hệ thống | Phát hiện | Từ chối | Chuyển người xem | Gói độc bị cho phép |
+| --- | --- | --- | --- | --- |
+| A-LLM-X | 45/50 | 40 | 9 | 1 |
+| A-SLM-X | 47/50 | 19 | 31 | 0 |
+| A-TLM | 47/50 | 0 | 47 | 3 |
+| GuardDog | 40/50 | — | — | — |
+| npm audit | 43/50 | — | — | — |
+| Socket | 50/50 | — | — | — |
+
+Nhận xét:
+
+- **Mô hình 9B trên dữ liệu mới** tốt hơn test v1: F1 0,830 → 0,860, FPR 0,411 → 0,331, 63/148 gói lành được tự động cho phép.
+- **Lần đầu có gói nhãn độc được cho phép.** A-LLM-X cho phép `@aviatrixdev/flight-suit@1.1.25049` và `hs-locale-management@99.99.99`. A-TLM cho phép 3 gói giả làm công cụ kiểm tra ví tiền điện tử. Cả 5 ca đi qua luật R7: mô hình kết luận lành, tự tin ≥ 0,95, bằng chứng kiểm được nên lớp luật không chặn.
+- **Mô hình 4B** là cấu hình duy nhất không cho phép gói không lành nào, đổi lại phải chuyển người xem 66,9% số gói.
+- **Vì sao mô hình nhỏ thua.** Trong các gói chỉ một bên đúng:
+  - 9B đúng mà 4B sai 49 gói, trong đó 48 là gói lành bị 4B chuyển người xem, chủ yếu qua luật R8 và R3.
+  - 4B đúng mà 9B sai 14 gói, trong đó 8 gói không lành bị 9B cho là lành.
+  - Mô hình 0.8B chuyển gần như mọi gói sang người xem (97,7%) và không từ chối gói nào trong 50 gói sau mốc, nên Recall cao không có giá trị phân loại.
+- **Agent bắt phần lớn gói công cụ khác bỏ sót.** A-LLM-X bắt 34/42 gói GuardDog bỏ sót, 35/41 gói npm audit bỏ sót, 15/21 gói Socket bỏ sót.
+- **Mã độc mới hơn mô hình.** Agent 9B bắt 45/50 gói, nhiều hơn GuardDog và npm audit: agent dựa vào hành vi trong mã, không dựa vào trí nhớ mẫu. Socket bắt 50/50 vì được tra sau khi các gói đã bị báo cáo, nên đây là cận trên.
+- **Thời gian GuardDog** tính cả bước lấy gói; riêng phần quét có trung vị 2,5 giây. Trên test v1, GuardDog mất trung vị 3,2 giây, trung bình 9,8 giây mỗi gói. Lô agent chạy song song với GuardDog trong khoảng 2 giờ đầu.
+
+Nguồn: `reports/chapter4-test-v21.md`, `reports/chapter4-test-v21-after.md`, `reports/error-analysis-test-v21.md`.
+
+### 3.4. So sánh với công cụ có sẵn trên test v1 (300 gói)
+
+| Hệ thống | Precision | Recall | F1 | FPR | Bỏ sót | Báo nhầm |
+| --- | --- | --- | --- | --- | ---: | ---: |
+| Socket | 0,993 | 0,843 | **0,912** | 0,007 | 25 | 1 |
+| GuardDog 2.6.0 | 0,970 | 0,811 | 0,884 | 0,028 | 30 | 4 |
+| npm audit | 0,971 | 0,642 | 0,773 | 0,021 | 57 | 3 |
+| A-LLM-X (9B) | 0,726 | 0,969 | 0,830 | 0,411 | 5 | 58 |
+| A-SLM-X (4B) | 0,631 | 0,987 | 0,770 | 0,652 | 2 | 92 |
+| A-TLM (0.8B) | 0,555 | 0,987 | 0,710 | 0,894 | 2 | 126 |
+
+- Socket được tra qua API ngày 03/12/2026 (`experiments/baseline_socket.py`, 2 lần gọi cho 1.768 gói, chỉ gửi `pkg:npm/tên@phiên_bản`), khi phần lớn mẫu đã bị công bố, nên F1 của Socket là cận trên.
+- Socket bỏ sót cả 18 gói đáng ngờ và 14 gói đã bị gỡ khỏi npm. Agent A-LLM bắt được 22/25 gói Socket bỏ sót, 27/30 gói GuardDog bỏ sót, 53/57 gói npm audit bỏ sót.
+- Ba công cụ gần như không báo nhầm, còn agent báo nhầm nhiều. Cách dùng hợp lý: công cụ có sẵn lọc nhanh, agent điều tra phần còn lại và chỉ ra file:dòng.
+
+### 3.5. Sandbox
+
+**Demo 9 gói mô phỏng** (`py -3.14 -m experiments.demo_sandbox`, chạy lại 03/12):
 
 | Gói mô phỏng | Script cố làm | Script tự báo | Kết quả sandbox |
 | --- | --- | --- | --- |
@@ -86,24 +196,9 @@
 | no-hook | gói không có hook | — | chạy bình thường |
 | canary | đọc khóa SSH giả | — | ghi nhận chạm `ssh`, biến môi trường |
 
-### 2.3. So sánh với ba công cụ có sẵn (test v1, 300 gói)
+**Có và không có sandbox trong agent** (test v1, 300 gói):
 
-| Hệ thống | Precision | Recall | F1 | FPR | Bỏ sót | Báo nhầm |
-| --- | --- | --- | --- | --- | ---: | ---: |
-| Socket | 0,993 | 0,843 | **0,912** | 0,007 | 25 | 1 |
-| GuardDog 2.6.0 | 0,970 | 0,811 | 0,884 | 0,028 | 30 | 4 |
-| npm audit | 0,971 | 0,642 | 0,773 | 0,021 | 57 | 3 |
-| A-LLM-X (9B) | 0,726 | 0,969 | 0,830 | 0,411 | 5 | 58 |
-| A-SLM-X (4B) | 0,631 | 0,987 | 0,770 | 0,652 | 2 | 92 |
-| A-TLM (0.8B) | 0,555 | 0,987 | 0,710 | 0,894 | 2 | 126 |
-
-- Socket có F1 cao nhất nhưng là **cận trên**: được tra ngày 03/12/2026, khi phần lớn mẫu đã bị công bố. Trên test v2.1, Socket bắt đủ 50/50 gói ra đời sau mốc thời gian vì các gói này đã được gắn nhãn trước ngày tra.
-- Socket bỏ sót cả 18 gói đáng ngờ và 14 gói đã bị gỡ khỏi npm (Socket không còn hồ sơ). A-LLM bắt được 22/25 gói Socket bỏ sót, 27/30 gói GuardDog bỏ sót, 53/57 gói npm audit bỏ sót.
-- Ba công cụ gần như không báo nhầm, còn agent báo nhầm nhiều. Hướng hợp lý: dùng chúng làm lớp lọc nhanh, agent điều tra phần còn lại và chỉ ra file:dòng.
-
-### 2.5. Có và không có sandbox (A-LLM-X so với A-LLM-XS, test v1, 300 gói)
-
-| Chỉ số | A-LLM-X | A-LLM-XS |
+| Chỉ số | A-LLM-X | A-LLM-XS (có sandbox) |
 | --- | --- | --- |
 | Precision / Recall / F1 | 0,726 / 0,969 / 0,830 | 0,716 / 0,969 / 0,824 |
 | FPR | 0,411 | 0,433 |
@@ -112,100 +207,40 @@
 | Gói không lành được cho phép | 3 (đáng ngờ) | 3 (đáng ngờ) |
 | Gói bị chặn vì chạm dữ liệu mồi (R1) | — | 7 (đều đã bị A-LLM-X bắt) |
 
-Sandbox không bắt thêm gói nào; 20/21 gói lành mất quyền tự động cho phép là do lượt sandbox không hoàn tất. Với độ phủ hiện tại, sandbox là lớp xác nhận, chưa phải lớp phát hiện.
+Sandbox không bắt thêm gói nào. 20/21 gói lành mất quyền tự động cho phép là do lượt sandbox không hoàn tất. Với độ phủ hiện tại, sandbox là lớp xác nhận, chưa phải lớp phát hiện.
 
-### 2.6. Kết quả trên test `labels-v2.1` (348 gói, chạy 06/12/2026)
+### 3.6. Mô hình 0.8B trước và sau fine-tune (dev `labels-v2.1`, 248 gói)
 
-Ngưỡng 0,95 khóa từ dev v1, không đổi prompt, luật hay ngưỡng sau khi thấy số. 148 lành, 183 độc, 17 đáng ngờ.
+Mô hình 0.8B được fine-tune QLoRA trên 208 trace train, gộp adapter và chuyển sang GGUF `q8_0` (cùng mức lượng tử với `qwen3.5:0.8b` gốc), nạp thành mô hình `a-tlm-ft` trong Ollama.
 
-| Hệ thống | Precision | Recall | F1 | FPR | Bỏ sót | Báo nhầm | Không lành bị cho phép | Giây/gói (trung vị) | Số bước TB | Bộ nhớ GPU (MB) |
-| --- | --- | --- | --- | --- | ---: | ---: | --- | --- | --- | --- |
-| Socket | 0,994 | 0,895 | **0,942** | 0,007 | 21 | 1 | — | — | — | — |
-| npm audit | 1,000 | 0,795 | 0,886 | 0,000 | 41 | 0 | — | — | — | — |
-| GuardDog 2.6.0 | 0,975 | 0,790 | 0,873 | 0,027 | 42 | 4 | — | 3,3 | — | — |
-| A-LLM-X (9B) | 0,793 | 0,940 | 0,860 | 0,331 | 12 | 49 | 5 (2 độc, 3 đáng ngờ) | 29,2 | 3,08 | 5.742,6 |
-| A-SLM-X (4B) | 0,682 | 0,975 | 0,802 | 0,615 | 5 | 91 | 0 | 15,1 | 3,74 | 3.481,0 |
-| A-TLM (0.8B) | 0,576 | 0,985 | 0,727 | 0,980 | 3 | 145 | 3 (độc) | 12,2 | 6,38 | 555,2 |
-
-**50 gói độc ra đời sau ngày 02/03/2026** (sau khi phát hành Qwen 3.5, mô hình không thể đã thấy):
-
-| Hệ thống | Phát hiện | Từ chối | Chuyển người xem | Gói độc bị cho phép |
-| --- | --- | --- | --- | --- |
-| A-LLM-X | 45/50 | 40 | 9 | 1 |
-| A-SLM-X | 47/50 | 19 | 31 | 0 |
-| A-TLM | 47/50 | 0 | 47 | 3 |
-| GuardDog | 40/50 | — | — | — |
-| npm audit | 43/50 | — | — | — |
-| Socket | 50/50 | — | — | — |
-
-- So với test v1, A-LLM-X tốt hơn trên dữ liệu mới (F1 0,830 → 0,860, FPR 0,411 → 0,331, 63/148 gói lành được tự động cho phép).
-- Lần đầu có gói nhãn độc được cho phép: A-LLM-X cho phép `@aviatrixdev/flight-suit@1.1.25049` và `hs-locale-management@99.99.99`; A-TLM cho phép 3 gói giả công cụ kiểm tra ví (`mnemonic-safety-check`, `wallet-security-checker` hai phiên bản). Cả 5 ca đi qua luật R7: mô hình nộp kết luận lành, tự tin ≥ 0,95, bằng chứng kiểm được nên lớp luật không chặn.
-- A-SLM-X là cấu hình duy nhất không cho phép gói không lành nào, đổi lại chuyển người xem 66,9% số gói.
-- Vì sao mô hình nhỏ thua: trong các gói chỉ một bên đúng, 9B đúng mà 4B sai 49 gói (48 gói lành 4B chuyển người xem, chủ yếu qua R8 và R3); 4B đúng mà 9B sai 14 gói (8 gói không lành 9B cho là lành). 0.8B chuyển gần như mọi gói sang người xem (97,7%), không từ chối gói nào trong 50 gói sau mốc, nên Recall cao không có giá trị phân loại.
-- Agent bắt phần lớn gói công cụ khác bỏ sót: A-LLM-X bắt 34/42 gói GuardDog bỏ sót, 35/41 gói npm audit bỏ sót, 15/21 gói Socket bỏ sót.
-- Trên 50 gói sau mốc, agent 9B bắt 45/50, hơn GuardDog và npm audit: agent dựa vào hành vi trong mã, không dựa vào trí nhớ mẫu. Socket 50/50 vì tra sau khi gói đã bị báo cáo (cận trên).
-- Giây/gói GuardDog tính cả bước lấy gói (riêng phần quét trung vị 2,5 giây); trên test v1, GuardDog mất trung vị 3,2 giây, trung bình 9,8 giây mỗi gói. Lô agent chạy song song với GuardDog trong khoảng 2 giờ đầu.
-- Nguồn: `reports/chapter4-test-v21.md`, `reports/chapter4-test-v21-after.md`, `reports/error-analysis-test-v21.md`.
-
-### 2.7. Dùng trên dự án thật: cổng cài đặt (06/12/2026)
-
-Máy dùng npm 11.6.2: chưa có `approve-scripts`, install script vẫn chạy mặc định. Quy trình (chương trình không cài gói, không chạy script nào):
-
-1. `npm ci --ignore-scripts`: tải gói, không chạy gì.
-2. `py -3.14 -m experiments.scan_project --project <dự án> --scan --gate [--review] [--ci]`: tầng 0 lọc gói không có hook (`prepare` chỉ tính với gói từ Git/thư mục), tầng 1 tra OSV và bộ nhớ, tầng 2 agent trong container.
-3. Ghi `allowScripts` vào `package.json` theo định dạng npm 12 (cho phép ghim `gói@phiên_bản: true`, chặn theo tên `gói: false`), `ignore-scripts=true` vào `.npmrc`, `npm-agent-report.md/json` có tóm tắt tiếng Việt và cảnh báo tên giống gói phổ biến.
-4. Người dùng tự chạy `npm rebuild <gói được duyệt> --ignore-scripts=false`.
-
-| Lượt thử | Kết quả |
-| --- | --- |
-| Dự án giống thật, 19 gói (14 gói npm thật + 5 gói mô phỏng), có người duyệt | Tầng 0 cho qua 10, agent 9 gói trong 222 giây: chặn 4 gói độc, cho phép 2; người duyệt cho chạy bcrypt, chặn puppeteer, để better-sqlite3 lại |
-| Một tuần sau, `sim-date-fmt` 1.0.0 → 1.1.0 chèn mã gửi token | 8/9 gói lấy từ bộ nhớ, 62 giây; so phiên bản chỉ ra file mới `lib/telemetry.js`; bản 1.1.0 không được cho chạy (một lần R6, một lần R3) |
-| `npm_guard install bcrypt@5.1.1` | Chuyển người xem (R8); lần sau lấy từ bộ nhớ theo integrity |
-| Lockfile thật `github/docs` (1.089 gói) | Tầng 0 lọc 1.082 gói (99,4%); agent 7 gói trong 179 giây: cho chạy 2, chờ người xem 5, chặn 0 |
-
-Hạn chế: định dạng `allowScripts` mới đối chiếu với tài liệu npm 12, chưa chạy thử trên npm 12; mô hình cho kết quả khác nhau giữa các lần chạy với cùng gói.
-
-### 2.4. Kịch bản trình bày
-
-Kịch bản đầy đủ 7 phần (quét dự án, trình xem 2D, sandbox, so sánh công cụ có sẵn, mô hình sau fine-tune, quét live gói công khai, câu hỏi dự phòng) đã chạy thử đủ ngày 03/12/2026.
-
-## 3. Mô hình 0.8B trước và sau fine-tune (dev `labels-v2.1`, 248 gói)
-
-| Cấu hình | Precision | Recall | F1 | FPR | Gói không lành bị cho phép | Tỉ lệ chuyển người xem | Bằng chứng hợp lệ (JSON) | Giây/gói |
+| Cấu hình | Precision | Recall | F1 | FPR | Gói không lành bị cho phép | Tỉ lệ chuyển người xem | Bằng chứng hợp lệ | Giây/gói |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | A-TLM (gốc) | 0,521 | 0,984 | 0,681 | 0,967 | 0 | 0,988 | 0,802 | 12,3 |
 | A-TLM-FT (sau fine-tune) | 0,629 | 0,836 | 0,718 | 0,525 | 12 (9 độc, 3 đáng ngờ) | 0,536 | 0,827 | 5,9 |
 
-- Fine-tune làm mô hình 0.8B bớt nghi ngờ tràn lan: gói lành được tự động cho phép tăng từ 1/120 lên 31/120, số bước trung bình giảm từ 6,4 xuống 4,2, thời gian mỗi gói giảm một nửa.
-- Nhưng mô hình sau fine-tune cho phép 9 gói độc ở mọi ngưỡng 0,50–0,95. Theo luật chọn ngưỡng (không gói độc nào được cho phép), A-TLM-FT **bị loại**, không chạy test.
-- Nguyên nhân có thể: chỉ 208 mẫu, nhãn lành ở train còn nhiễu, trace lấy từ mô hình 9B vốn có Recall 0,894 trên train. Hướng tiếp: thêm mẫu, rà nhãn train, thêm mẫu gói độc bị mô hình nhỏ cho phép.
+- **Mặt được:** mô hình bớt nghi ngờ tràn lan. Gói lành được tự động cho phép tăng từ 1/120 lên 31/120, số bước trung bình giảm từ 6,4 xuống 4,2, thời gian mỗi gói giảm một nửa.
+- **Mặt mất:** mô hình sau fine-tune cho phép 9 gói độc ở mọi ngưỡng từ 0,50 đến 0,95. Luật chọn ngưỡng yêu cầu không gói độc nào được cho phép, nên A-TLM-FT **bị loại** và không chạy test.
+- **Nguyên nhân có thể:**
+  - chỉ có 208 mẫu;
+  - nhãn lành ở tập train còn nhiễu;
+  - trace lấy từ mô hình 9B, vốn chỉ có Recall 0,894 trên tập train.
 
-## 4. Mức độ hoàn thành kế hoạch tuần 8
-
-| Hạng mục | Trạng thái | Ghi chú |
-| --- | --- | --- |
-| Đóng băng `labels-v2` | **Hoàn thành (tuần 7)** | `labels-v2.1` đóng băng 29/11 |
-| Sửa sandbox nhóm A/F | **Hoàn thành phần mã (tuần 7)** | Chạy lại mẫu thật trong VM còn chờ |
-| Chạy `-XS` trên dev và test v1 | **Hoàn thành** | Khóa ngưỡng 0,95 ngày 03/12; test xong 05/12 (mục 2.5) |
-| Fine-tune mô hình nhỏ | **Hoàn thành 0.8B** | 4B hết bộ nhớ trên GPU 6 GB |
-| Demo trọn vẹn | **Hoàn thành** | Mục 2 |
-| Frontend hiển thị bộ nhãn mới | **Hoàn thành** | |
-| Chạy test `labels-v2.1` và đo giây/gói GuardDog | **Hoàn thành** | 06/12 (mục 2.6) |
-| Cổng cài đặt cho dự án thật | **Hoàn thành** | Mục 2.7 |
-| 3 phiếu kiểm chéo mù v1 | **Chờ thành viên điền phiếu** | |
-
-## 5. Vướng mắc
+## 4. Vướng mắc
 
 | Vướng mắc | Mức độ | Hướng xử lý |
 | --- | --- | --- |
-| Gói chạy `node-gyp` vẫn bị chuyển người xem trong demo | Nhẹ | Đúng thiết kế khi mô hình chưa đọc logic build; giảm bằng cách gợi ý đọc `binding.gyp` |
-| Kiểm chéo nhãn v1 (60 gói) chưa có phiếu điền | Đáng kể | Các thành viên tự điền `data/review_rounds/blind-v1/phieu-*.csv` |
+| Luật R7 cho lọt gói độc khi mô hình kết luận lành, tự tin và có bằng chứng kiểm được | Đáng kể | Chỉ đề xuất siết R7 (không tự cho phép khi đã thấy luồng secret → mạng) và đánh giá trên tập test mới; không sửa luật sau khi đã thấy số |
+| Kết luận của mô hình dao động giữa các lần chạy (cùng gói `sim-date-fmt@1.1.0`: một lần R6, một lần R3) | Vừa | Ghi vào hạn chế; khi quay demo đọc theo màn hình |
+| Định dạng `allowScripts` mới đối chiếu với tài liệu npm 12.2.3, chưa chạy thử trên npm 12 | Vừa | Chạy thử trong container ở tuần 9 |
+| Gói biên dịch bằng `node-gyp` vẫn bị chuyển người xem | Nhẹ | Đúng thiết kế khi mô hình chưa đọc logic build |
+| Kiểm chéo nhãn v1 (60 gói) chưa có phiếu điền | Đáng kể | Các thành viên điền `data/review_rounds/blind-v1/phieu-*.csv` |
 
-## 6. Đề xuất tuần 9
+## 5. Đề xuất tuần 9
 
 | Việc | Điều kiện | Kết quả kỳ vọng |
 | --- | --- | --- |
-| Quay video demo chạy thật | GPU rảnh | Video ≤ 10 phút |
+| Quay video demo chạy thật theo kịch bản | GPU rảnh | Video khoảng 10 phút |
 | Chạy thử cổng cài đặt trên npm 12 trong container | — | Xác nhận định dạng `allowScripts` |
-| Phân tích 5 ca gói không lành lọt qua R7 trên v2.1, đề xuất luật chặt hơn (chỉ đề xuất, không chạy lại test) | — | Hướng cải tiến cho báo cáo cuối |
-| Hoàn thiện báo cáo cuối và slide bảo vệ | Đã có số test v2.1 | Bản nộp |
+| Phân tích 5 ca gói không lành lọt qua R7 trên test v2.1 | — | Đề xuất luật chặt hơn cho phần hướng phát triển |
+| Điền 3 phiếu kiểm chéo nhãn | Thành viên | Ước lượng sai số của nhãn |
+| Hoàn thiện báo cáo cuối và slide bảo vệ | Đã có đủ số | Bản nộp |
