@@ -77,3 +77,12 @@ def test_write_policy_without_auto_approve_and_bad_input(tmp_path):
     assert json.loads((tmp_path / "package.json").read_text(encoding="utf-8"))["allowScripts"] == {}
     assert write_policy(str(tmp_path), [{"package": "../x", "decision": {"action": "deny"}}])["ok"] is False
     assert write_policy(str(tmp_path / "missing"), [])["ok"] is False
+
+
+def test_write_policy_human_approval_is_written_even_without_auto_approve(tmp_path):
+    from tools.actions import write_policy
+    (tmp_path / "package.json").write_text(json.dumps({"allowScripts": {"native@1.0.0": False}}), encoding="utf-8")
+    outcome = write_policy(str(tmp_path), [{"package": "native@1.0.0", "decision": {"action": "approve", "rule": "HUMAN"}}],
+                           auto_approve=False)
+    assert json.loads((tmp_path / "package.json").read_text(encoding="utf-8"))["allowScripts"] == {"native@1.0.0": True}
+    assert outcome["data"]["rebuild_command"] == ["npm", "rebuild", "native", "--ignore-scripts=false"]

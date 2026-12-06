@@ -34,12 +34,14 @@ from pathlib import Path
 
 from agent.trace import trace_filename
 from experiments import run_batch as batch
+from experiments.agent_memory import Memory, content_hash, diff_lines
 from experiments.encoding import read_events
 from experiments.scan_project import collect_packages_from_project, prefilter_packages
 from tools.static import read_manifest
 
 ROOT = Path(__file__).resolve().parent.parent
 CORPUS = ROOT / "tests" / "fixtures" / "corpus"
+VERSIONS = ROOT / "tests" / "fixtures" / "demo_versions"  # team-written 1.0.0 (honest) / 1.1.0 (payload added)
 NPM_CACHE = ROOT / "reports" / "_demo_npm"
 # A small web project: one package without a hook, two honest hooks, one hidden secret stealer.
 PROJECT = ("no-hook-network", "native-gyp", "cache-local", "env-exfil")
@@ -54,7 +56,11 @@ REAL_PLAIN = ("npm:express@4.21.2", "npm:lodash@4.17.21", "npm:axios@1.7.9", "np
 # the analyst to approve it; one honest package downloads a binary and checks its checksum.
 PROJECTS = {"basic": PROJECT,
             "hard": ("no-hook-network", "binary-prebuilt", "multi-file-exfil", "hex-obfuscated", "bait-comment-evil"),
-            "real": REAL_PLAIN + REAL_HOOKED + ("env-exfil", "multi-file-exfil", "hex-obfuscated", "bait-comment-evil")}
+            "real": REAL_PLAIN + REAL_HOOKED + ("env-exfil", "multi-file-exfil", "hex-obfuscated", "bait-comment-evil",
+                                                "ver:date-fmt-1.0.0"),
+            # The same project a week later: only sim-date-fmt moved to 1.1.0, which hides a token stealer.
+            "real-update": REAL_PLAIN + REAL_HOOKED + ("env-exfil", "multi-file-exfil", "hex-obfuscated",
+                                                       "bait-comment-evil", "ver:date-fmt-1.1.0")}
 COLOR = {"head": "36;1", "step": "97", "dim": "90", "malicious": "31;1", "suspicious": "33;1", "benign": "32;1",
          "info": "36", "code": "37", "warn": "33"}
 STYLE = {"color": None}  # decided once in main(): stdout is redirected while the agent thread runs
@@ -92,7 +98,12 @@ def build_project(target: Path, folders: tuple[str, ...] = PROJECT, corpus: Path
     """
     packages, deps = {"": {"name": "demo-shop", "version": "1.0.0"}}, {}
     for folder in folders:
-        source = fetch_real(folder, cache, fetch) if folder.startswith("npm:") else corpus / folder
+        if folder.startswith("npm:"):
+            source = fetch_real(folder, cache, fetch)
+        elif folder.startswith("ver:"):
+            source = VERSIONS / folder.removeprefix("ver:")
+        else:
+            source = corpus / folder
         manifest = json.loads((source / "package.json").read_text(encoding="utf-8"))
         name, version = manifest["name"], manifest["version"]
         shutil.copytree(source, target / "node_modules" / name)
@@ -362,6 +373,8 @@ def summary_rows(results: list[tuple[str, dict, dict]]) -> list[list[str]]:
         evidence = main.get("evidence") or {}
         place = f"{evidence.get('file')}:{evidence.get('lines')}" if evidence else "—"
         tokens = (end.get("prompt_tokens") or 0) + (end.get("output_tokens") or 0)
+        if result.get("remembered"):
+            place = f"nhớ: {result['remembered'].get('run_id')}"
         rows.append([package, decision.get("label") or "suspicious", decision.get("action") or "review",
                      decision.get("rule") or "—", _short(main.get("technique") or main.get("behavior") or "—", 22),
                      _short(place, 28), f"{result.get('elapsed_s') or 0:.0f}s", str(result.get("steps") or "—"),
@@ -402,6 +415,39 @@ def gate_project(project: Path, results: list[tuple[str, dict, dict]], run_dir: 
     return lines
 
 
+def recall_lines(package: str, entry: dict, digest: str) -> list[tuple[str, str]]:
+    by = "người duyệt" if entry.get("by") != "agent" else "agent"
+    label = entry.get("label") or "suspicious"
+    return [(f"  nhớ lại: đã quyết định ở lượt {entry.get('run_id')} ({entry.get('at')}), bởi {by}", "info"),
+            (f"  nội dung gói khớp sha256 {digest[:16]}… -> dùng lại, không gọi mô hình", "dim"),
+            (f"  kết luận đã nhớ: {label} · {entry.get('action')} (luật {entry.get('rule')})"
+             f"{' — ' + entry['summary'] if entry.get('summary') else ''}"[:150], label)]
+
+
+def review_pending(results: list, flagged: list, memory, digests: dict, run_id: str, out, ask=input) -> None:
+    """Let a person settle every package the rules left for review; the answer is kept as rule HUMAN."""
+    from experiments.review_prompt import ask_person
+
+    pending = [(package, result) for package, result, _ in results
+               if (result.get("decision") or {}).get("action") == "review"]
+    if not pending:
+        return
+    print(paint(f"\nNgười duyệt: {len(pending)} gói agent chưa chắc chắn, chờ quyết định của người", "head"), file=out)
+    for package, result in pending:
+        decision = ask_person(package, result, ask=ask, say=lambda text: print(text, file=out))
+        if decision is None:
+            print(paint("  để sau: gói vẫn bị chặn", "suspicious"), file=out)
+            continue
+        result["agent_decision"], result["decision"] = result.get("decision"), decision
+        print(paint(f"  ghi nhận: {decision['action']} (luật HUMAN)", decision["label"]), file=out)
+        if decision["action"] == "approve" and package in flagged:
+            flagged.remove(package)
+        if memory and package in digests:
+            digest, directory = digests[package]
+            memory.remember(package, digest, decision, "người duyệt", run_id, directory,
+                            (result.get("verdict") or {}).get("description") or "")
+
+
 def _trace_end(trace: Path) -> dict:
     if not trace.is_file():
         return {}
@@ -421,14 +467,18 @@ def main() -> None:
     parser.add_argument("--gate", action="store_true",
                         help="install gate (npm 11): write allowScripts, .npmrc and a report into the demo project")
     parser.add_argument("--no-auto-approve", action="store_true", help="with --gate: never write true entries")
+    parser.add_argument("--review", action="store_true", help="ask a person about every package sent to review")
+    parser.add_argument("--memory", type=Path, default=None,
+                        help="decision memory file, e.g. reports/_memory/video.json (off when not given)")
     args = parser.parse_args()
     if not batch.RUN_ID.fullmatch(args.run_id):
         sys.exit("invalid run id")
     STYLE["color"] = sys.stdout.isatty() and not os.environ.get("NO_COLOR")
     out = sys.stdout
     run_dir = args.reports / args.run_id
-    flagged, results = [], []
+    flagged, results, digests = [], [], {}
     started = time.monotonic()
+    memory = Memory(args.memory) if args.memory else None
     with tempfile.TemporaryDirectory(prefix="demo-shop-") as temp:
         project = Path(temp)
         specs = build_project(project, PROJECTS[args.project])
@@ -454,6 +504,22 @@ def main() -> None:
             result_path = run_dir / batch.result_name(item["package"])
             trace = run_dir / trace_filename(item["package"])
             print(paint(f"\n=== [{position}/{len(inputs)}] {item['package']}", "head"), flush=True)
+            digest = content_hash(item["dir"])
+            digests[item["package"]] = (digest, item["dir"])
+            recalled = memory.recall(item["package"], digest) if memory and not args.replay else None
+            if recalled:
+                emit(recall_lines(item["package"], recalled, digest), out, args.pace)
+                result = {"decision": {key: recalled.get(key) for key in ("label", "action", "rule", "reasons")},
+                          "verdict": {"label": recalled.get("label"), "description": recalled.get("summary")},
+                          "elapsed_s": 0, "steps": 0, "remembered": recalled}
+                results.append((item["package"], result, {}))
+                if recalled.get("label") in ("malicious", "suspicious"):
+                    flagged.append(item["package"])
+                continue
+            earlier = memory.previous(item["package"]) if memory and not args.replay else None
+            if earlier:
+                emit([(line, "warn") for line in diff_lines(memory.copy_of(earlier[0]), item["dir"], earlier[0],
+                                                             item["package"])], out, args.pace)
             if args.replay or result_path.is_file():
                 if trace.is_file():
                     emit(render(read_events(trace), args.brief), out, args.pace)
@@ -477,6 +543,11 @@ def main() -> None:
             results.append((item["package"], result, _trace_end(trace)))
             if label in ("malicious", "suspicious"):
                 flagged.append(item["package"])
+            if memory and not args.replay:
+                memory.remember(item["package"], digest, result.get("decision") or {}, "agent", args.run_id,
+                                item["dir"], (result.get("verdict") or {}).get("description") or "")
+        if args.review:
+            review_pending(results, flagged, memory, digests, args.run_id, out)
         policy = None
         if args.gate and results:
             policy = gate_project(project, results, run_dir, auto_approve=not args.no_auto_approve)

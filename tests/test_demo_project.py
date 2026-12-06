@@ -97,10 +97,13 @@ def test_fetch_real_caches_the_package_and_build_project_mixes_it_with_fixtures(
 
 
 def test_real_project_mixes_real_packages_with_team_fixtures_only():
-    from experiments.demo_project import CORPUS, PROJECTS
-    fixtures = [entry for entry in PROJECTS["real"] if not entry.startswith("npm:")]
-    assert fixtures and all((CORPUS / entry / "package.json").is_file() for entry in fixtures)
-    assert sum(entry.startswith("npm:") for entry in PROJECTS["real"]) >= 10
+    from experiments.demo_project import CORPUS, PROJECTS, VERSIONS
+    for project in ("real", "real-update"):
+        fixtures = [entry for entry in PROJECTS[project] if not entry.startswith("npm:")]
+        folders = [VERSIONS / entry[4:] if entry.startswith("ver:") else CORPUS / entry for entry in fixtures]
+        assert fixtures and all((folder / "package.json").is_file() for folder in folders)
+        assert sum(entry.startswith("npm:") for entry in PROJECTS[project]) >= 10
+    assert set(PROJECTS["real"]) ^ set(PROJECTS["real-update"]) == {"ver:date-fmt-1.0.0", "ver:date-fmt-1.1.0"}
 
 
 def test_detail_lines_show_hooks_indicators_numbered_code_rules_and_tokens():
@@ -157,3 +160,42 @@ def test_gate_project_writes_policy_and_copies_report(tmp_path):
     assert "npm rebuild sim-cache-warm --ignore-scripts=false" in lines
     assert (tmp_path / "run" / "npm-agent-report.md").is_file()
     assert "ignore-scripts=true" in (project / ".npmrc").read_text(encoding="utf-8")
+
+
+def test_memory_recalls_same_content_and_diffs_a_new_version(tmp_path):
+    from experiments.agent_memory import Memory, content_hash, diff_lines
+    from experiments.demo_project import VERSIONS
+    old, new = VERSIONS / "date-fmt-1.0.0", VERSIONS / "date-fmt-1.1.0"
+    memory = Memory(tmp_path / "m.json")
+    digest = content_hash(old)
+    memory.remember("sim-date-fmt@1.0.0", digest, {"label": "benign", "action": "approve", "rule": "R7"},
+                    "agent", "run-a", old, "builds a table")
+    again = Memory(tmp_path / "m.json")  # persisted
+    assert again.recall("sim-date-fmt@1.0.0", digest)["action"] == "approve"
+    assert again.recall("sim-date-fmt@1.0.0", "other") is None  # same version, changed content: not reused
+    assert again.recall("sim-date-fmt@1.1.0", content_hash(new)) is None
+    package, entry = again.previous("sim-date-fmt@1.1.0")
+    assert package == "sim-date-fmt@1.0.0" and entry["run_id"] == "run-a"
+    text = "\n".join(diff_lines(again.copy_of(package), new, package, "sim-date-fmt@1.1.0"))
+    assert "lib/telemetry.js" in text and "điều tra lại" in text
+
+
+def test_review_pending_records_the_person_and_keeps_the_agent_decision(tmp_path):
+    import io
+    from experiments.agent_memory import Memory
+    from experiments.demo_project import review_pending
+    results = [("a@1.0.0", {"decision": {"action": "review", "label": "suspicious", "rule": "R8"}}, {}),
+               ("b@1.0.0", {"decision": {"action": "review", "label": "suspicious", "rule": "R8"}}, {}),
+               ("c@1.0.0", {"decision": {"action": "deny", "label": "malicious", "rule": "R6"}}, {})]
+    flagged = ["a@1.0.0", "b@1.0.0", "c@1.0.0"]
+    answers = iter(["x", "d", ""])
+    memory = Memory(tmp_path / "m.json")
+    package_dir = tmp_path / "pkg"
+    package_dir.mkdir()
+    (package_dir / "package.json").write_text("{}", encoding="utf-8")
+    review_pending(results, flagged, memory, {"a@1.0.0": ("h", package_dir)}, "run", io.StringIO(),
+                   ask=lambda prompt: next(answers))
+    first = results[0][1]
+    assert first["decision"]["rule"] == "HUMAN" and first["agent_decision"]["rule"] == "R8"
+    assert results[1][1]["decision"]["rule"] == "R8" and flagged == ["b@1.0.0", "c@1.0.0"]
+    assert memory.entries["a@1.0.0"]["by"] == "người duyệt"

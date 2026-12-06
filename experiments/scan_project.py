@@ -170,7 +170,7 @@ def resolve_package_tier0(spec: str, fetch_json=_http_json) -> dict:
     if parsed.scheme != "https" or parsed.hostname != "registry.npmjs.org":
         raise ValueError("tarball host not allowed")
     scripts = meta.get("scripts") if isinstance(meta.get("scripts"), dict) else {}
-    hooks = [hook for hook in LIFECYCLE if hook in scripts]
+    hooks = [hook for hook in LIFECYCLE if hook in scripts and hook != "prepare"]  # registry: prepare never runs
     has_hook = bool(hooks or meta.get("gypfile"))
     return {
         "name": name,

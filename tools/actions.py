@@ -83,6 +83,9 @@ def write_policy(project_dir: str, results: list[dict], auto_approve: bool = Tru
         if row["action"] == "deny":
             allow[row["package"]] = False  # security first: a deny always wins
             denied.append(row["package"])
+        elif row["action"] == "approve" and row["rule"] == "HUMAN":
+            allow[row["package"]] = True  # an explicit decision of the person reviewing, after the evidence
+            approved.append(row["package"])
         elif row["action"] == "approve" and auto_approve and row["package"] not in allow:
             allow[row["package"]] = True
             approved.append(row["package"])
