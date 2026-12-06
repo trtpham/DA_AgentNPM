@@ -387,7 +387,12 @@ def _format_summary(report: dict) -> str:
     ]
     if report.get("run_id"):
         lines.append(f"Container run_id: {report['run_id']} (view live at http://127.0.0.1:8765/#run={report['run_id']})")
+    hidden = [item for item in report["results"] if item["tier"] == "tier0_no_hook"]
+    if hidden:
+        lines.append(f"- {len(hidden)} gói không có install hook: cho qua ở tầng 0 (không liệt kê)")
     for item in report["results"]:
+        if item["tier"] == "tier0_no_hook":
+            continue
         dec = item.get("decision") or {}
         action = dec.get("action") or "pending_agent"
         rule = dec.get("rule") or ""

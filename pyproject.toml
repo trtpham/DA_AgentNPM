@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "npm-agent"
+version = "0.1.0"
+description = "Local AI agent that reviews npm install scripts and gates them (experimental, research prototype)"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = ["pydantic>=2.13,<3"]
+
+[project.optional-dependencies]
+test = ["pytest>=9"]
+
+[project.scripts]
+npm-agent = "experiments.cli:main"
+
+[tool.setuptools]
+# Install from a clone with `pip install -e .`: the isolated runner bind-mounts these folders into
+# its disposable containers, so the code must stay in the clone (no wheel release yet).
+packages = ["agent", "tools", "experiments", "viewer"]
+include-package-data = true
+
+[tool.setuptools.package-data]
+experiments = ["configs/*.yaml"]
+viewer = ["static/*"]

@@ -10,7 +10,7 @@ import json
 from functools import lru_cache
 from pathlib import Path
 
-TOP_PACKAGES = Path("reports") / "_cache" / "top_npm_packages.json"  # copied from the GuardDog image
+TOP_PACKAGES = Path(__file__).resolve().parent.parent / "reports" / "_cache" / "top_npm_packages.json"  # from the GuardDog image
 TECHNIQUE_VI = {
     "binary-download": "tải file chạy được từ mạng", "decode-data": "giải mã dữ liệu bị che giấu",
     "download-code": "tải mã từ mạng về chạy", "dynamic-eval": "chạy mã sinh ra lúc chạy (eval)",
