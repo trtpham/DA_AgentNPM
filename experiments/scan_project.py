@@ -21,7 +21,7 @@ import urllib.parse
 
 from experiments import run_batch as batch
 from experiments.run_isolated import _get, run as run_isolated
-from tools.actions import apply_decision
+from tools.actions import apply_decision, write_policy
 from tools.intel import NAME, VERSION, osv_lookup
 from tools.static import LIFECYCLE, read_manifest
 
@@ -44,7 +44,12 @@ def _node_module_dir(project_dir: Path, name: str, rel_key: str = "") -> Path | 
     return None
 
 
-def _local_hook_info(pkg_dir: Path | None) -> tuple[bool | None, list[str]]:
+def _runs_prepare(resolved: str) -> bool:
+    """npm runs `prepare` of a dependency only for git/file/link sources, never for registry tarballs."""
+    return bool(resolved) and not resolved.startswith(("https://registry.npmjs.org/", "http://registry.npmjs.org/"))
+
+
+def _local_hook_info(pkg_dir: Path | None, resolved: str = "") -> tuple[bool | None, list[str]]:
     if pkg_dir is None:
         return None, []
     manifest = read_manifest(str(pkg_dir))
@@ -54,7 +59,7 @@ def _local_hook_info(pkg_dir: Path | None) -> tuple[bool | None, list[str]]:
     scripts_obj = data.get("scripts") or {}
     scripts = scripts_obj.get("content") if isinstance(scripts_obj, dict) and "content" in scripts_obj else scripts_obj
     scripts = scripts if isinstance(scripts, dict) else {}
-    hooks = [name for name in LIFECYCLE if name in scripts]
+    hooks = [name for name in LIFECYCLE if name in scripts and (name != "prepare" or _runs_prepare(resolved))]
     has_hook = bool(hooks or data.get("has_binding_gyp"))
     return has_hook, hooks
 
@@ -77,7 +82,7 @@ def collect_packages_from_project(project_dir: Path) -> list[dict]:
             return
         key = (name, version)
         existing = entries.get(key)
-        local_has, local_hooks = _local_hook_info(_node_module_dir(root, name, rel_key))
+        local_has, local_hooks = _local_hook_info(_node_module_dir(root, name, rel_key), resolved)
         final_hook = local_has if local_has is not None else has_hook
         final_hooks = local_hooks or list(hooks or [])
         if final_hook is True and existing:
@@ -392,6 +397,23 @@ def _format_summary(report: dict) -> str:
     return "\n".join(lines)
 
 
+def gate_results(report: dict) -> list[dict]:
+    """Packages that can run an install script: decided ones keep their decision, the rest stay pending."""
+    rows = []
+    for item in report["results"]:
+        if item.get("tier") == "tier0_no_hook":
+            continue  # nothing to run at install time
+        decision = item.get("decision") if isinstance(item.get("decision"), dict) else {
+            "action": "review", "label": "suspicious", "rule": "pending", "reasons": ["not scanned by the agent yet"]}
+        rows.append({"package": item["package"], "decision": decision})
+    return rows
+
+
+def ci_exit_code(policy: dict) -> int:
+    """--ci: fail while any package is denied or still waiting for a person."""
+    return 1 if policy["denied"] or policy["pending"] else 0
+
+
 def main() -> None:
     sys.stdout.reconfigure(errors="backslashreplace")
     parser = argparse.ArgumentParser(
@@ -407,7 +429,14 @@ def main() -> None:
     parser.add_argument("--no-osv", action="store_true", help="Skip OSV lookup in Tier 1")
     parser.add_argument("--osv-all", action="store_true", help="Check OSV even for packages without install hooks")
     parser.add_argument("--json", action="store_true", help="Print structured JSON instead of text summary")
+    parser.add_argument("--gate", action="store_true",
+                        help="Install gate (npm 11): write allowScripts, .npmrc ignore-scripts=true and a report "
+                             "into --project; runs no npm command and no package script")
+    parser.add_argument("--no-auto-approve", action="store_true", help="With --gate: never write true entries")
+    parser.add_argument("--ci", action="store_true", help="With --gate: exit 1 while a package is denied or pending")
     args = parser.parse_args()
+    if (args.gate or args.ci) and args.project is None:
+        parser.error("--gate/--ci need --project <dir>")
 
     if args.project is None and not args.package:
         parser.error("provide --project <dir> or at least one --package <spec>")
@@ -427,6 +456,17 @@ def main() -> None:
         print(json.dumps(report, ensure_ascii=False, indent=2))
     else:
         print(_format_summary(report))
+    if args.gate or args.ci:
+        policy = write_policy(str(args.project), gate_results(report), auto_approve=not args.no_auto_approve)
+        if not policy["ok"]:
+            sys.exit(f"install gate failed: {policy['error']}")
+        data = policy["data"]
+        print(f"\nCổng cài đặt: chặn {len(data['denied'])}, cho chạy {len(data['approved'])}, "
+              f"chờ người xem {len(data['pending'])}; đã ghi {', '.join(data['files'])} trong {args.project}")
+        if data["rebuild_command"]:
+            print("Chạy script của các gói đã duyệt (tự chạy khi đồng ý): " + " ".join(data["rebuild_command"]))
+        if args.ci:
+            sys.exit(ci_exit_code(data))
 
 
 if __name__ == "__main__":

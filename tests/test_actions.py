@@ -45,3 +45,35 @@ def test_real_run_and_bad_input_are_refused_without_exceptions(project, tmp_path
     assert apply_decision(str(project), "dep; rm -rf /", decision)["error"] == "invalid package id"
     assert apply_decision(str(tmp_path / "missing"), "dep@1.0.0", decision)["ok"] is False
     assert apply_decision(str(project), "dep@1.0.0", {"action": "run"})["ok"] is False
+
+
+def test_write_policy_records_deny_approve_and_leaves_review_blocked(tmp_path):
+    from tools.actions import write_policy
+    (tmp_path / "package.json").write_text(json.dumps({"name": "app", "allowScripts": {"old@1.0.0": False}}),
+                                           encoding="utf-8")
+    (tmp_path / ".npmrc").write_text("registry=https://registry.npmjs.org/\nignore-scripts=false\n", encoding="utf-8")
+    results = [{"package": "evil@1.0.0", "decision": {"action": "deny", "label": "malicious", "rule": "R6",
+                                                      "reasons": ["steals"]}},
+               {"package": "@scope/good@2.0.0", "decision": {"action": "approve", "label": "benign", "rule": "R7"}},
+               {"package": "old@1.0.0", "decision": {"action": "approve", "label": "benign", "rule": "R7"}},
+               {"package": "maybe@3.0.0", "decision": {"action": "review", "label": "suspicious", "rule": "R8"}}]
+    outcome = write_policy(str(tmp_path), results)
+    assert outcome["ok"], outcome
+    allow = json.loads((tmp_path / "package.json").read_text(encoding="utf-8"))["allowScripts"]
+    assert allow == {"old@1.0.0": False, "evil@1.0.0": False, "@scope/good@2.0.0": True}  # a deny never flips
+    assert "maybe@3.0.0" not in allow and outcome["data"]["pending"] == ["old@1.0.0", "maybe@3.0.0"]
+    assert (tmp_path / ".npmrc").read_text(encoding="utf-8").splitlines() == [
+        "registry=https://registry.npmjs.org/", "ignore-scripts=true"]
+    assert outcome["data"]["rebuild_command"] == ["npm", "rebuild", "@scope/good", "--ignore-scripts=false"]
+    assert "evil@1.0.0" in (tmp_path / "npm-agent-report.md").read_text(encoding="utf-8")
+
+
+def test_write_policy_without_auto_approve_and_bad_input(tmp_path):
+    from tools.actions import write_policy
+    (tmp_path / "package.json").write_text("{}", encoding="utf-8")
+    outcome = write_policy(str(tmp_path), [{"package": "good@1.0.0", "decision": {"action": "approve"}}],
+                           auto_approve=False)
+    assert outcome["data"]["approved"] == [] and outcome["data"]["rebuild_command"] is None
+    assert json.loads((tmp_path / "package.json").read_text(encoding="utf-8"))["allowScripts"] == {}
+    assert write_policy(str(tmp_path), [{"package": "../x", "decision": {"action": "deny"}}])["ok"] is False
+    assert write_policy(str(tmp_path / "missing"), [])["ok"] is False
