@@ -70,6 +70,25 @@ def _extract_pkg_name(rel_path: str) -> str:
     return tail
 
 
+def locked_versions(lockfile: Path) -> set[tuple[str, str]]:
+    """(name, version) of every package in a package-lock.json (v2/v3 `packages` or v1 `dependencies`)."""
+    lock = json.loads(Path(lockfile).read_text(encoding="utf-8"))
+    found: set[tuple[str, str]] = set()
+    for key, meta in (lock.get("packages") or {}).items():
+        if key and "node_modules/" in key and isinstance(meta, dict) and meta.get("version"):
+            found.add((str(meta.get("name") or _extract_pkg_name(key)), str(meta["version"])))
+
+    def walk(deps: dict) -> None:
+        for name, meta in deps.items():
+            if isinstance(meta, dict):
+                if meta.get("version"):
+                    found.add((str(name), str(meta["version"])))
+                walk(meta.get("dependencies") or {})
+
+    walk(lock.get("dependencies") or {} if not lock.get("packages") else {})
+    return found
+
+
 def collect_packages_from_project(project_dir: Path) -> list[dict]:
     """Extract unique resolved packages from `package-lock.json` (or `package.json` fallback)."""
     root = project_dir.resolve()
@@ -306,8 +325,13 @@ def scan_target(
     resolve_fn=resolve_package_tier0,
     osv_fn=osv_lookup,
     runner_fn=run_isolated,
+    changed_since: Path | None = None,
 ) -> dict:
-    """Run Tier 0-1 prefilter and optional Tier 2 isolated agent inspection for real targets."""
+    """Run Tier 0-1 prefilter and optional Tier 2 isolated agent inspection for real targets.
+
+    `changed_since`: an older package-lock.json; only packages new or with another version are scanned
+    (a pull request usually touches a handful of them).
+    """
     if project_dir is None and not package_specs:
         raise ValueError("specify project_dir or at least one package spec")
 
@@ -322,6 +346,9 @@ def scan_target(
     for entry in entries:
         deduped[(entry["name"], entry["version"])] = entry
     entries_list = list(deduped.values())
+    if changed_since is not None:
+        before = locked_versions(changed_since)
+        entries_list = [entry for entry in entries_list if (entry["name"], entry["version"]) not in before]
 
     plan = prefilter_packages(
         entries_list,
@@ -439,6 +466,8 @@ def main() -> None:
     parser.add_argument("--no-osv", action="store_true", help="Skip OSV lookup in Tier 1")
     parser.add_argument("--osv-all", action="store_true", help="Check OSV even for packages without install hooks")
     parser.add_argument("--json", action="store_true", help="Print structured JSON instead of text summary")
+    parser.add_argument("--changed-since", type=Path,
+                        help="older package-lock.json: scan only packages that are new or changed version")
     parser.add_argument("--gate", action="store_true",
                         help="Install gate (npm 11): write allowScripts, .npmrc ignore-scripts=true and a report "
                              "into --project; runs no npm command and no package script")
@@ -464,6 +493,7 @@ def main() -> None:
             run_agent=args.scan,
             check_osv=not args.no_osv,
             osv_all=args.osv_all,
+            changed_since=args.changed_since,
         )
     if args.json:
         print(json.dumps(report, ensure_ascii=False, indent=2))
