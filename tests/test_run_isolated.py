@@ -272,3 +272,21 @@ def test_resolve_npm_package_rejects_bad_spec_or_untrusted_tarball():
             "chalk@5.3.0",
             fetch=lambda _u: json.dumps({"dist": {"tarball": "https://evil.example/chalk.tgz"}}).encode(),
         )
+
+
+def test_guarddog_cache_copies_lists_with_fresh_mtime(tmp_path):
+    import os
+    import time
+
+    from experiments.run_isolated import guarddog_cache
+
+    source = tmp_path / "resources"
+    source.mkdir()
+    (source / "top_npm_packages.json").write_text('["a"]', encoding="utf-8")
+    old = time.time() - 40 * 86400  # older than GuardDog's 30-day limit
+    os.utime(source / "top_npm_packages.json", (old, old))
+    target = guarddog_cache(tmp_path / "cache", source=source)
+    copied = target / "top_npm_packages.json"
+    assert copied.read_text(encoding="utf-8") == '["a"]'
+    assert time.time() - copied.stat().st_mtime < 60
+    assert guarddog_cache(target, source=tmp_path / "missing") == target  # second call reuses the copy

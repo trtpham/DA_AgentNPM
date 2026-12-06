@@ -48,6 +48,9 @@ def agent_row(run_dir: Path, labels: list[dict]) -> dict:
     meta = json.loads(meta_path.read_text(encoding="utf-8")) if meta_path.is_file() else {}
     resources = meta.get("resources") or {}
     models = resources.get("ollama") or {}
+    if meta.get("model") in models:
+        # /api/ps also lists the previous run's model while it is still loaded; keep only this run's model
+        models = {meta["model"]: models[meta["model"]]}
     seconds = [result["elapsed_s"] for result in scored if result.get("elapsed_s") is not None]
     return {
         "name": (meta.get("config") or {}).get("name") or run_dir.name,
