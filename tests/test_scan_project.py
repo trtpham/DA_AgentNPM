@@ -202,3 +202,23 @@ def test_scan_target_dispatches_only_needs_agent_then_uses_cache(tmp_path: Path)
     assert len(dispatched) == 1
     assert second["counts"]["tier1_cached"] == 1
     assert second["counts"]["tier2_needs_agent"] == 0
+
+
+def test_gate_results_skip_no_hook_and_keep_unscanned_pending():
+    from experiments.scan_project import ci_exit_code, gate_results
+    report = {"results": [{"package": "a@1.0.0", "tier": "tier0_no_hook"},
+                          {"package": "b@1.0.0", "tier": "tier2_agent", "decision": {"action": "deny", "rule": "R6"}},
+                          {"package": "c@1.0.0", "tier": "tier2_needs_agent", "decision": None}]}
+    rows = gate_results(report)
+    assert [row["package"] for row in rows] == ["b@1.0.0", "c@1.0.0"]
+    assert rows[1]["decision"]["action"] == "review"
+    assert ci_exit_code({"denied": [], "pending": []}) == 0 and ci_exit_code({"denied": ["b"], "pending": []}) == 1
+
+
+def test_prepare_counts_only_for_non_registry_sources(tmp_path):
+    from experiments.scan_project import _local_hook_info
+    (tmp_path / "package.json").write_text(json.dumps({"name": "lib", "version": "1.0.0",
+                                                       "scripts": {"prepare": "tsc"}}), encoding="utf-8")
+    assert _local_hook_info(tmp_path) == (False, [])  # registry tarball or unknown: npm does not run prepare
+    assert _local_hook_info(tmp_path, "https://registry.npmjs.org/lib/-/lib-1.0.0.tgz") == (False, [])
+    assert _local_hook_info(tmp_path, "git+ssh://git@github.com/x/lib.git#abc") == (True, ["prepare"])

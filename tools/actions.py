@@ -1,9 +1,11 @@
 """Turn a rule-based decision into the npm command it would run (TV1-7, AGENTS §6.6).
 
 Only this module may ever write `package.json` or call `npm approve-scripts`/`deny-scripts`.
-For now it only plans the command: real execution needs its own PO-approved gate.
+`apply_decision` only plans the command. `write_policy` (Gate B0 2026-12-06, install gate for npm 11)
+writes the decisions into the scanned project: never into this repository, never runs npm or a script.
 """
 
+import json
 import re
 from pathlib import Path
 
@@ -34,3 +36,80 @@ def apply_decision(project_dir: str, package: str, decision: dict, dry_run: bool
     command = ["npm", COMMANDS[action], package] if action in COMMANDS else None
     return {"ok": True, "data": {"dry_run": True, "action": action, "rule": decision.get("rule"),
                                  "command": command, "cwd": str(project)}, "error": None}
+
+
+NPMRC_LINE = "ignore-scripts=true"
+
+
+def _set_ignore_scripts(npmrc: Path) -> None:
+    """Make the project's own .npmrc block every install script (npm 11 runs them by default)."""
+    lines = npmrc.read_text(encoding="utf-8").splitlines() if npmrc.is_file() else []
+    kept = [line for line in lines if not re.match(r"\s*ignore-scripts\s*=", line)]
+    npmrc.write_text("\n".join([*kept, NPMRC_LINE]) + "\n", encoding="utf-8")
+
+
+def write_policy(project_dir: str, results: list[dict], auto_approve: bool = True) -> dict:
+    """Install gate for npm 11: record each decision in the scanned project, run nothing.
+
+    - `package.json` -> `allowScripts` in the npm 12 format: deny -> false, approve -> true (only when
+      `auto_approve` and the package has no entry yet; an existing false is never turned into true).
+      Review and unscanned packages get no entry, so they stay blocked.
+    - `.npmrc` -> `ignore-scripts=true`, so a plain `npm install` on npm 11 runs no package script.
+    - `npm-agent-report.json` / `.md` with the rule and reasons per package.
+    The scripts of approved packages are run by the user with the returned `rebuild_command`.
+    """
+    try:
+        project = Path(project_dir).resolve(strict=True)
+        manifest_path = project / "package.json"
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        if not isinstance(manifest, dict):
+            raise ValueError("package.json must be an object")
+        rows = []
+        for item in results:
+            package, decision = item.get("package", ""), item.get("decision") or {}
+            if not PACKAGE_ID.fullmatch(package):
+                raise ValueError(f"invalid package id: {package[:80]}")
+            action = decision.get("action") or "review"
+            if action not in ("approve", "review", "deny"):
+                raise ValueError("invalid decision action")
+            rows.append({"package": package, "action": action, "label": decision.get("label"),
+                         "rule": decision.get("rule"), "reasons": list(decision.get("reasons") or [])[:3]})
+    except (OSError, ValueError, TypeError) as error:
+        return {"ok": False, "data": None, "error": str(error)[:300]}
+
+    allow = manifest.get("allowScripts") if isinstance(manifest.get("allowScripts"), dict) else {}
+    denied, approved, pending = [], [], []
+    for row in rows:
+        if row["action"] == "deny":
+            allow[row["package"]] = False  # security first: a deny always wins
+            denied.append(row["package"])
+        elif row["action"] == "approve" and auto_approve and row["package"] not in allow:
+            allow[row["package"]] = True
+            approved.append(row["package"])
+        elif row["action"] == "approve" and allow.get(row["package"]) is True:
+            approved.append(row["package"])
+        else:
+            pending.append(row["package"])
+    manifest["allowScripts"] = allow
+    manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    _set_ignore_scripts(project / ".npmrc")
+
+    names = [package.rsplit("@", 1)[0] for package in approved]
+    rebuild = ["npm", "rebuild", *names, "--ignore-scripts=false"] if names else None
+    report = {"denied": denied, "approved": approved, "pending": pending, "rebuild_command": rebuild,
+              "packages": rows,
+              "notes": ["npm 11 ignores allowScripts; .npmrc ignore-scripts=true blocks every install script.",
+                        "On npm 12, remove ignore-scripts=true from .npmrc: it overrides the allowScripts list."]}
+    (project / "npm-agent-report.json").write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n",
+                                                   encoding="utf-8")
+    table = ["| Gói | Quyết định | Luật | Lý do |", "| --- | --- | --- | --- |"]
+    table += [f"| `{row['package']}` | {row['action']} | {row['rule'] or '—'} | {'; '.join(row['reasons'])[:150]} |"
+              for row in rows]
+    lines = ["# Báo cáo cổng cài đặt npm-agent", "", f"Chặn: {len(denied)} · cho chạy: {len(approved)} · "
+             f"chờ người xem: {len(pending)}", "", *table, ""]
+    if rebuild:
+        lines += ["Chạy script của các gói đã duyệt (người dùng tự chạy):", "", f"    {' '.join(rebuild)}", ""]
+    lines += [f"- {note}" for note in report["notes"]]
+    (project / "npm-agent-report.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return {"ok": True, "data": {**report, "files": ["package.json", ".npmrc", "npm-agent-report.json",
+                                                     "npm-agent-report.md"]}, "error": None}

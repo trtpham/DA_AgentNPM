@@ -68,3 +68,92 @@ def test_step_lines_show_rejected_verdicts_hints_and_dedupe_evidence():
     lines = [line.strip() for line in step_lines(events)]
     assert lines == ["mô hình nộp kết luận: malicious 0.9", "chương trình bác kết luận: unread evidence file: x.js",
                      "gợi ý cho mô hình: Not yet seen: x.js:5", "kiểm bằng chứng: x.js:5 có thật trong gói"]
+
+
+def _fake_fetch(calls):
+    def fetch(name, version, root=None):
+        import tempfile
+        from pathlib import Path
+        calls.append(f"{name}@{version}")
+        folder = Path(tempfile.mkdtemp()) / "package"
+        folder.mkdir()
+        (folder / "package.json").write_text(json.dumps({"name": name, "version": version,
+                                                         "scripts": {"install": "node x.js"}}), encoding="utf-8")
+        return {"ok": True, "data": {"dir": str(folder), "files": ["package.json"]}, "error": None}
+    return fetch
+
+
+def test_fetch_real_caches_the_package_and_build_project_mixes_it_with_fixtures(tmp_path):
+    from experiments.demo_project import fetch_real
+    calls = []
+    folder = fetch_real("npm:@scope/lib@1.2.3", tmp_path / "cache", _fake_fetch(calls))
+    assert folder.name == "@scope__lib@1.2.3" and (folder / "package.json").is_file()
+    fetch_real("npm:@scope/lib@1.2.3", tmp_path / "cache", _fake_fetch(calls))
+    assert calls == ["@scope/lib@1.2.3"]  # second call reads the cache, no npm pack
+    specs = build_project(tmp_path / "p", ("npm:@scope/lib@1.2.3", "env-exfil"), cache=tmp_path / "cache",
+                          fetch=_fake_fetch(calls))
+    assert specs == ["@scope/lib@1.2.3", "sim-build-flagz@1.4.3"]
+    assert (tmp_path / "p" / "node_modules" / "@scope" / "lib" / "package.json").is_file()
+
+
+def test_real_project_mixes_real_packages_with_team_fixtures_only():
+    from experiments.demo_project import CORPUS, PROJECTS
+    fixtures = [entry for entry in PROJECTS["real"] if not entry.startswith("npm:")]
+    assert fixtures and all((CORPUS / entry / "package.json").is_file() for entry in fixtures)
+    assert sum(entry.startswith("npm:") for entry in PROJECTS["real"]) >= 10
+
+
+def test_detail_lines_show_hooks_indicators_numbered_code_rules_and_tokens():
+    from experiments.demo_project import detail_lines
+    manifest = {"scripts": {"untrusted": True, "content": {"postinstall": "node setup.js", "test": "jest"}}}
+    indicators = {"untrusted": True, "indicators": [{"type": "ip", "file": "setup.js", "line": 11, "snippet": "req()"}]}
+    events = [{"type": "run_start", "model": "m", "max_steps": 15},
+              {"type": "tool_call", "tool": "read_manifest", "args": {"package": "x"}},
+              {"type": "tool_result", "tool": "read_manifest", "ok": True, "data_preview": json.dumps(manifest)},
+              {"type": "tool_call", "tool": "extract_indicators", "args": {}},
+              {"type": "tool_result", "tool": "extract_indicators", "ok": True, "data_preview": json.dumps(indicators)},
+              {"type": "tool_call", "tool": "read_file", "args": {"file": "setup.js", "start": 10, "end": 11}},
+              {"type": "tool_result", "tool": "read_file", "ok": True, "data_preview": "const t = 1;\nreq(t);"},
+              {"type": "verdict", "verdict": {"label": "malicious", "confidence": 0.95, "description": "steals",
+                                              "behaviors": [{"severity": "high", "technique": "network-request",
+                                                             "evidence": {"file": "setup.js", "lines": "11"},
+                                                             "analysis": "sends"}]}},
+              {"type": "decision", "rule": "R6", "final_label": "malicious", "reasons": ["meets deny threshold"],
+               "threshold": {"deny": 0.95, "approve": 0.95},
+               "evidence_checks": [{"file": "setup.js", "lines": "11", "exists": True}], "inputs": {}},
+              {"type": "run_end", "elapsed_s": 12.34, "steps": 2, "prompt_tokens": 100, "output_tokens": 20,
+               "tokens_per_s": 25.0}]
+    lines = [text for text, _ in detail_lines(events)]
+    text = "\n".join(lines)
+    assert "hook postinstall: node setup.js" in text and "jest" not in text
+    assert "[ip]" in text and "setup.js:11" in text
+    assert any(line.strip().startswith("10 │ const t = 1;") for line in lines)
+    assert any(line.strip().startswith("11 │ req(t);") for line in lines)
+    assert "bước  1: mô hình tự chọn gọi read_file" in text
+    assert "R3 bằng chứng file:dòng có thật? 1/1" in text and "-> R6: meets deny threshold" in text
+    assert "R7" not in text  # the ladder stops at the rule that fired
+    assert "12.3 giây" in text and "100 token vào" in text
+
+
+def test_summary_rows_pick_the_most_severe_behaviour_and_count_tokens():
+    from experiments.demo_project import summary_rows
+    result = {"decision": {"label": "malicious", "action": "deny", "rule": "R6"}, "elapsed_s": 40.2, "steps": 3,
+              "verdict": {"behaviors": [{"severity": "low", "technique": "print-output", "evidence": {"file": "a", "lines": "1"}},
+                                        {"severity": "high", "technique": "read-secret-file",
+                                         "evidence": {"file": "a.js", "lines": "5"}}]}}
+    row = summary_rows([("p@1.0.0", result, {"prompt_tokens": 5000, "output_tokens": 800})])[0]
+    assert row == ["p@1.0.0", "malicious", "deny", "R6", "read-secret-file", "a.js:5", "40s", "3", "5.800"]
+
+
+def test_gate_project_writes_policy_and_copies_report(tmp_path):
+    from experiments.demo_project import gate_project
+    project = tmp_path / "p"
+    build_project(project, ("env-exfil", "cache-local"))
+    results = [("sim-build-flagz@1.4.3", {"decision": {"action": "deny", "label": "malicious", "rule": "R6"}}, {}),
+               ("sim-cache-warm@4.2.0", {"decision": {"action": "approve", "label": "benign", "rule": "R7"}}, {})]
+    lines = "\n".join(text for text, _ in gate_project(project, results, tmp_path / "run"))
+    allow = json.loads((project / "package.json").read_text(encoding="utf-8"))["allowScripts"]
+    assert allow == {"sim-build-flagz@1.4.3": False, "sim-cache-warm@4.2.0": True}
+    assert "npm rebuild sim-cache-warm --ignore-scripts=false" in lines
+    assert (tmp_path / "run" / "npm-agent-report.md").is_file()
+    assert "ignore-scripts=true" in (project / ".npmrc").read_text(encoding="utf-8")
