@@ -18,7 +18,8 @@
 | So sánh với npm audit, Socket, GuardDog | Đủ cả ba công cụ trên cùng nhãn, test v1 và v2.1; có giây/gói của GuardDog | 3.3, 3.4 |
 | Sandbox | Demo 9 gói đúng thiết kế; A-LLM-XS trên test v1 không bắt thêm gói nào | 3.5 |
 | Fine-tune mô hình 0.8B | Báo nhầm giảm (FPR 0,967 → 0,525) nhưng cho phép 9 gói độc nên **bị loại** | 3.6 |
-| Kiểm thử | `py -3.14 -m pytest -q`: **420 passed, 18 skipped**; `node --test tests/js/*.test.mjs`: **37/37** | — |
+| Bản phát hành thử 0.1.0 và chính sách hướng sản phẩm | Lệnh `npm-agent` cài bằng `pip`; chặn gói đã biết độc trước, luật R7S, xếp ưu tiên xem. Trên dev: 0 gói không lành được cho phép, số gói người phải xem giảm | 3.7 |
+| Kiểm thử | `py -3.14 -m pytest -q`: **428 passed, 18 skipped**; `node --test tests/js/*.test.mjs`: **37/37** | — |
 
 ### 1.2. Đối chiếu nhận xét của thầy sau tuần 7
 
@@ -41,6 +42,7 @@
 | Cổng cài đặt cho dự án thật | **Hoàn thành** | Mục 3.2 |
 | Trình xem 2D hiển thị `labels-v2.1` và cổng cài đặt | **Hoàn thành** | Tab **Bảng & Ma trận**, tab **Cổng cài đặt** |
 | Gom môi trường huấn luyện vào `D:\DACN\_MoiTruong\` | **Hoàn thành** | Đã kiểm CUDA và tokenizer ở vị trí mới |
+| Bản phát hành thử 0.1.0 | **Hoàn thành** | Mục 3.7; chưa có giấy phép, chưa thử Linux/macOS |
 | 3 phiếu kiểm chéo mù nhãn v1 | **Chờ thành viên điền phiếu** | Mục 4 |
 
 ## 3. Kết quả chi tiết
@@ -251,6 +253,46 @@ Mô hình 0.8B được fine-tune QLoRA trên 208 trace train, gộp adapter và
   - nhãn lành ở tập train còn nhiễu;
   - trace lấy từ mô hình 9B, vốn chỉ có Recall 0,894 trên tập train.
 
+### 3.7. Hướng sản phẩm: bản phát hành thử và chính sách mới
+
+**Bản phát hành thử 0.1.0.** Người ngoài nhóm cài được bằng ba lệnh, không cần biết cấu trúc mã:
+
+- Bước 1: `git clone https://github.com/trtpham/DA_AgentNPM.git` rồi vào thư mục `DA_AgentNPM`.
+- Bước 2: `py -3.14 -m pip install -e .`
+- Bước 3: `npm-agent doctor`, rồi `npm-agent setup`.
+
+| Lệnh | Việc |
+| --- | --- |
+| `npm-agent doctor` | Kiểm 8 mục: Python, Docker, 3 image, Ollama, mô hình, npm |
+| `npm-agent setup` | Build 3 image Docker từ repo và tải mô hình, hỏi trước khi chạy |
+| `npm-agent scan <dự án> [--ci] [--changed-since <lockfile cũ>]` | Quét lockfile, ghi cổng cài đặt; `--changed-since` chỉ quét gói mới hoặc đổi phiên bản (dùng cho từng PR) |
+| `npm-agent guard <gói@phiên_bản> [--review]` | Kiểm một gói trước khi cài |
+| `npm-agent demo`, `npm-agent view` | Demo dự án mô phỏng, trình xem |
+
+Đã thử cài vào môi trường Python sạch: `doctor` báo đủ 8/8, quét lockfile `github/docs` từ thư mục khác chạy đúng, `--ci` trả mã lỗi khi còn gói chờ. Mặc định lệnh `npm-agent` **không tự cho phép** gói nào: gói agent đề xuất cho phép vẫn chờ người xác nhận.
+
+**Chính sách hướng sản phẩm, đo trên tập dev.** Không chạy mô hình: quyết định được tính lại từ trace đã lưu (`experiments/policy_eval.py`). Chỉ dùng tập dev; tiêu chí chọn ghi trước khi tính: không gói không lành nào được cho phép, rồi tới số gói lành được tự cho phép.
+
+| Chính sách | Nội dung |
+| --- | --- |
+| COMBO | Gói npm audit/Socket đã ghi nhận là mã độc thì chặn ngay, agent chỉ xét phần còn lại |
+| R7S | Agent nói lành nhưng đường cài có chỉ dấu nhạy cảm (đọc bí mật, biến môi trường, IP, eval, giải mã) thì vẫn chờ người xem |
+| BUILD | Không đổi quyết định: gói chờ mà hook chỉ gọi công cụ build native quen (`node-gyp`, `prebuild-install`, `node-pre-gyp`…) được xếp ưu tiên xem thấp |
+
+| A-LLM-X, dev v1 (200 gói) | Gói phải xem | Lành tự cho phép | Không lành bị cho phép |
+| --- | --- | --- | --- |
+| Luật hiện tại | 82 | 33 | 1 |
+| COMBO | 62 | 30 | 1 |
+| R7S | 92 | 24 | **0** |
+| COMBO + R7S | 72 | 21 | **0** |
+
+- COMBO giảm việc cho người duyệt nhiều nhất. Với mô hình 0.8B trên dev v2.1, tỉ lệ gói phải xem giảm từ 99,2% xuống 50,4%.
+- R7S chặn được ca cho phép nhầm trên dev, đổi lại mất 9 gói lành được tự cho phép.
+- BUILD xếp ưu tiên thấp 18/82 gói chờ, không xếp nhầm gói không lành nào.
+- Socket được tra sau khi mẫu bị công bố nên số của COMBO là cận trên. Chưa có số trên tập test vì tập test đã dùng để đánh giá; cần một tập test mới.
+
+**Đã bật trong lệnh `npm-agent`:** chặn trước các phiên bản OSV hoặc cơ sở cảnh báo của npm ghi nhận là mã độc (chỉ gửi `tên@phiên_bản` của gói có hook), áp R7S và cột "Ưu tiên xem" trong báo cáo. Luật R1–R8, ngưỡng và các số liệu nghiên cứu ở mục 3.3–3.6 không đổi. Chi tiết: `docs/danh-gia/HUONG_SAN_PHAM_DEV.md`.
+
 ## 4. Vướng mắc
 
 | Vướng mắc | Mức độ | Hướng xử lý |
@@ -260,6 +302,7 @@ Mô hình 0.8B được fine-tune QLoRA trên 208 trace train, gộp adapter và
 | Định dạng `allowScripts` mới đối chiếu với tài liệu npm 12.2.3, chưa chạy thử trên npm 12 | Vừa | Chạy thử trong container ở tuần 9 |
 | Gói biên dịch bằng `node-gyp` vẫn bị chuyển người xem | Nhẹ | Đúng thiết kế khi mô hình chưa đọc logic build |
 | Kiểm chéo nhãn v1 (60 gói) chưa có phiếu điền | Đáng kể | Các thành viên điền `data/review_rounds/blind-v1/phieu-*.csv` |
+| Dự án mới ở mức nguyên mẫu: báo nhầm còn cao, cần GPU và Docker, chưa có giấy phép, mới kiểm trên Windows | Đáng kể | Trình bày là trợ lý cho người duyệt, bổ sung cho công cụ có sẵn; nhóm chọn giấy phép |
 
 ## 5. Đề xuất tuần 9
 
@@ -269,4 +312,6 @@ Mô hình 0.8B được fine-tune QLoRA trên 208 trace train, gộp adapter và
 | Chạy thử cổng cài đặt trên npm 12 trong container | — | Xác nhận định dạng `allowScripts` |
 | Phân tích 5 ca gói không lành lọt qua R7 trên test v2.1 | — | Đề xuất luật chặt hơn cho phần hướng phát triển |
 | Điền 3 phiếu kiểm chéo nhãn | Thành viên | Ước lượng sai số của nhãn |
+| Tập test mới (mã độc công bố sau 06/12/2026, có người kiểm nhãn) để đo COMBO + R7S | Thu thập mẫu | Số test hợp lệ cho chính sách sản phẩm |
+| Chọn giấy phép, thử `npm-agent setup` trên máy trống và Linux | Nhóm quyết giấy phép | Bản phát hành người ngoài dùng được |
 | Hoàn thiện báo cáo cuối và slide bảo vệ | Đã có đủ số | Bản nộp |
