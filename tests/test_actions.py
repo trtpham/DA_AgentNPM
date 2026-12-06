@@ -60,7 +60,8 @@ def test_write_policy_records_deny_approve_and_leaves_review_blocked(tmp_path):
     outcome = write_policy(str(tmp_path), results)
     assert outcome["ok"], outcome
     allow = json.loads((tmp_path / "package.json").read_text(encoding="utf-8"))["allowScripts"]
-    assert allow == {"old@1.0.0": False, "evil@1.0.0": False, "@scope/good@2.0.0": True}  # a deny never flips
+    assert allow == {"old@1.0.0": False, "evil": False, "@scope/good@2.0.0": True}  # a deny never flips
+    # npm 12 deny-scripts writes name-only entries: every version of the denied package stays blocked
     assert "maybe@3.0.0" not in allow and outcome["data"]["pending"] == ["old@1.0.0", "maybe@3.0.0"]
     assert (tmp_path / ".npmrc").read_text(encoding="utf-8").splitlines() == [
         "registry=https://registry.npmjs.org/", "ignore-scripts=true"]
@@ -86,3 +87,28 @@ def test_write_policy_human_approval_is_written_even_without_auto_approve(tmp_pa
                            auto_approve=False)
     assert json.loads((tmp_path / "package.json").read_text(encoding="utf-8"))["allowScripts"] == {"native@1.0.0": True}
     assert outcome["data"]["rebuild_command"] == ["npm", "rebuild", "native", "--ignore-scripts=false"]
+
+
+def test_write_policy_name_deny_removes_pinned_approval_and_blocks_later_approvals(tmp_path):
+    from tools.actions import write_policy
+    (tmp_path / "package.json").write_text(json.dumps({"allowScripts": {"lib@1.0.0": True}}), encoding="utf-8")
+    write_policy(str(tmp_path), [{"package": "lib@1.1.0", "decision": {"action": "deny", "rule": "R6"}}])
+    outcome = write_policy(str(tmp_path), [{"package": "lib@1.0.0", "decision": {"action": "approve", "rule": "R7"}}])
+    allow = json.loads((tmp_path / "package.json").read_text(encoding="utf-8"))["allowScripts"]
+    assert allow == {"lib": False} and outcome["data"]["pending"] == ["lib@1.0.0"]
+
+
+def test_gate_notes_summary_and_typosquat_warning_do_not_change_decisions(tmp_path):
+    from experiments.gate_notes import name_warning, summary_vi
+    from tools.actions import write_policy
+    result = {"decision": {"action": "deny", "rule": "R6"},
+              "verdict": {"behaviors": [{"technique": "read-secret-file", "evidence": {"file": "a.js", "lines": "5"}}]}}
+    assert summary_vi(result) == "Chặn (luật R6): đọc file bí mật (token, khóa) (a.js:5)."
+    popular = ("express", "lodash", "@types/node")
+    assert "express" in name_warning("expresss@1.0.0", popular) and "lodash" in name_warning("lodahs@4.0.0", popular)
+    assert name_warning("express@4.21.2", popular) is None and name_warning("totally-new@1.0.0", popular) is None
+    (tmp_path / "package.json").write_text("{}", encoding="utf-8")
+    outcome = write_policy(str(tmp_path), [{"package": "expresss@1.0.0", "decision": {"action": "review", "rule": "R8"},
+                                            "summary_vi": "Chờ người xem", "name_warning": "gần giống express"}])
+    assert outcome["data"]["pending"] == ["expresss@1.0.0"] and "gần giống express" in (
+        tmp_path / "npm-agent-report.md").read_text(encoding="utf-8")

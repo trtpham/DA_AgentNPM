@@ -156,7 +156,7 @@ def test_gate_project_writes_policy_and_copies_report(tmp_path):
                ("sim-cache-warm@4.2.0", {"decision": {"action": "approve", "label": "benign", "rule": "R7"}}, {})]
     lines = "\n".join(text for text, _ in gate_project(project, results, tmp_path / "run"))
     allow = json.loads((project / "package.json").read_text(encoding="utf-8"))["allowScripts"]
-    assert allow == {"sim-build-flagz@1.4.3": False, "sim-cache-warm@4.2.0": True}
+    assert allow == {"sim-build-flagz": False, "sim-cache-warm@4.2.0": True}
     assert "npm rebuild sim-cache-warm --ignore-scripts=false" in lines
     assert (tmp_path / "run" / "npm-agent-report.md").is_file()
     assert "ignore-scripts=true" in (project / ".npmrc").read_text(encoding="utf-8")

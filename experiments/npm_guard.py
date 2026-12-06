@@ -184,12 +184,19 @@ def main() -> None:
             if directory:
                 Memory(args.memory).remember(package, content_hash(directory), decision, "người duyệt",
                                              args.run_id, directory, (result.get("verdict") or {}).get("description") or "")
+    from experiments.gate_notes import name_warning, summary_vi
+
     lines, code = outcome_lines(package, result, args.spec if directory is None else str(args.spec))
+    warning = name_warning(package)
+    lines.insert(1, (f"  tóm tắt: {summary_vi(result)}", "info"))
+    if warning:
+        lines.insert(2, (f"  cảnh báo tên: {warning}", "warn"))
     view.emit(lines, out, args.pace)
     if args.project:
         from tools.actions import write_policy
 
-        written = write_policy(str(args.project), [{"package": package, "decision": result.get("decision") or {}}],
+        written = write_policy(str(args.project), [{"package": package, "decision": result.get("decision") or {},
+                                                    "summary_vi": summary_vi(result), "name_warning": warning}],
                                auto_approve=True)
         message = (f"  đã ghi allowScripts vào {args.project / 'package.json'}" if written["ok"]
                    else f"  không ghi được chính sách: {written['error']}")

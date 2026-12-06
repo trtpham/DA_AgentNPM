@@ -146,6 +146,53 @@ def _read_json(path: Path) -> dict | None:
         return None
 
 
+INSTALL_GATE_FILE = "npm-agent-report.json"
+GATE_ACTIONS = {"approve", "review", "deny"}
+
+
+def _text_list(value, limit: int = 500) -> list[str]:
+    """Keep only string items (bounded) from an untrusted list field."""
+    if not isinstance(value, list):
+        return []
+    return [item[:2000] for item in value[:limit] if isinstance(item, str)]
+
+
+def _install_gate(run_dir: Path) -> dict:
+    """Read-only view of npm-agent-report.json written by tools/actions.py write_policy."""
+    path = run_dir / INSTALL_GATE_FILE
+    if not _inside(path, run_dir) or not path.is_file():
+        return {"present": False}
+    raw = _read_json(path)
+    if not isinstance(raw, dict):
+        return {"present": True, "valid": False}
+    packages = []
+    for item in raw.get("packages") if isinstance(raw.get("packages"), list) else []:
+        if not isinstance(item, dict) or not isinstance(item.get("package"), str):
+            continue
+        action = item.get("action") if item.get("action") in GATE_ACTIONS else None
+        packages.append({
+            "package": item["package"][:300],
+            "action": action,
+            "label": item.get("label") if isinstance(item.get("label"), str) else None,
+            "rule": item.get("rule") if isinstance(item.get("rule"), str) else None,
+            "reasons": _text_list(item.get("reasons"), 20),
+            "summary_vi": item.get("summary_vi")[:2000] if isinstance(item.get("summary_vi"), str) else None,
+        })
+        if len(packages) >= 500:
+            break
+    rebuild = raw.get("rebuild_command")
+    return {
+        "present": True,
+        "valid": True,
+        "denied": _text_list(raw.get("denied")),
+        "approved": _text_list(raw.get("approved")),
+        "pending": _text_list(raw.get("pending")),
+        "rebuild_command": _text_list(rebuild) if isinstance(rebuild, list) else None,
+        "packages": packages,
+        "notes": _text_list(raw.get("notes"), 50),
+    }
+
+
 def _safe_report_subpath(reports_root: Path, value: str | None) -> Path | None:
     if not value or not isinstance(value, str):
         return None
@@ -552,6 +599,11 @@ def make_server(reports: str | Path, port: int = 8765, labels_file: Path = LABEL
                     if len(parts) != 5:
                         raise ValueError("invalid run path")
                     self._json(200, self._summary(parts[3], parsed.query))
+                elif path.startswith("/api/runs/") and path.endswith("/install-gate"):
+                    parts = path.split("/")
+                    if len(parts) != 5:
+                        raise ValueError("invalid run path")
+                    self._json(200, {"run_id": parts[3], **_install_gate(self._run_dir(parts[3]))})
                 elif path == "/api/trace":
                     self._json(200, self._trace(parsed.query))
                 elif path == "/api/package-extra":

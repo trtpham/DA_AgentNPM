@@ -555,3 +555,56 @@ def test_benchmarks_endpoint_aggregates_tables(tmp_path: Path) -> None:
         server.shutdown()
         server.server_close()
         thread.join(timeout=2)
+
+
+def test_install_gate_endpoint_reads_report_and_handles_absent(viewer):
+    server, reports = viewer
+    run_dir = reports / "gate-run"
+    run_dir.mkdir(parents=True)
+    (reports / "no-gate").mkdir()
+    report = {
+        "denied": ["evil@1.0.0"], "approved": ["good@2.0.0"], "pending": ["maybe@3.0.0"],
+        "rebuild_command": ["npm", "rebuild", "good", "--ignore-scripts=false"],
+        "packages": [
+            {"package": "good@2.0.0", "action": "approve", "label": "benign", "rule": "HUMAN",
+             "reasons": ["ok"], "summary_vi": "<img src=x onerror=alert(1)>"},
+            {"package": "evil@1.0.0", "action": "deny", "label": "malicious", "rule": "R6", "reasons": ["bad", 7]},
+            {"package": 5, "action": "deny"},
+        ],
+        "notes": ["dry-run", {"x": 1}],
+    }
+    (run_dir / "npm-agent-report.json").write_text(json.dumps(report), encoding="utf-8")
+
+    status, headers, body = request(server, "GET", "/api/runs/gate-run/install-gate")
+    assert status == 200 and headers["Content-Type"].startswith("application/json")
+    data = json.loads(body)
+    assert data["present"] is True and data["valid"] is True
+    assert (data["denied"], data["approved"], data["pending"]) == (["evil@1.0.0"], ["good@2.0.0"], ["maybe@3.0.0"])
+    assert data["rebuild_command"] == ["npm", "rebuild", "good", "--ignore-scripts=false"]
+    assert [item["package"] for item in data["packages"]] == ["good@2.0.0", "evil@1.0.0"]
+    assert data["packages"][0]["summary_vi"] == "<img src=x onerror=alert(1)>"  # kept as text, rendered with textContent
+    assert data["packages"][1]["reasons"] == ["bad"] and data["packages"][1]["summary_vi"] is None
+    assert data["notes"] == ["dry-run"]
+
+    status, _, body = request(server, "GET", "/api/runs/no-gate/install-gate")
+    assert status == 200 and json.loads(body) == {"run_id": "no-gate", "present": False}
+
+    (reports / "broken").mkdir()
+    (reports / "broken" / "npm-agent-report.json").write_text("{not json", encoding="utf-8")
+    assert json.loads(request(server, "GET", "/api/runs/broken/install-gate")[2])["valid"] is False
+
+    for target in ("/api/runs/../install-gate", "/api/runs/%2e%2e/install-gate",
+                   "/api/runs/C:%5cWindows/install-gate", "/api/runs/a/b/install-gate"):
+        assert request(server, "GET", target)[0] == 400, target
+    assert request(server, "GET", "/api/runs/missing-run/install-gate")[0] == 404
+
+
+def test_install_gate_view_is_rendered_as_text_only():
+    source = (STATIC_ROOT / "app.js").read_text(encoding="utf-8")
+    start = source.index("async function renderGate()")
+    block = source[start:source.index("function setView(view)", start)]
+    assert "textContent" in block or "el(" in block
+    for sink in ("innerHTML", "outerHTML", "insertAdjacentHTML"):
+        assert sink not in block
+    page = (STATIC_ROOT / "index.html").read_text(encoding="utf-8")
+    assert 'data-view="gate"' in page and 'id="gate-view"' in page

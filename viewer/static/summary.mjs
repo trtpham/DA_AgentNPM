@@ -265,3 +265,44 @@ export function partitionRuns(runs) {
   });
   return { featured, other };
 }
+
+const GATE_DECISION = {
+  deny: { text: "Chặn", tone: "bad" },
+  approve: { text: "Cho chạy", tone: "ok" },
+  review: { text: "Chờ người xem", tone: "warn" },
+};
+
+/**
+ * Shape the install-gate report (npm-agent-report.json) for display.
+ * Pure: returns plain strings only; the caller renders them with textContent.
+ */
+export function installGateView(report) {
+  if (!report || !report.present) return { present: false };
+  if (report.valid === false) return { present: true, valid: false };
+  const list = (value) => (Array.isArray(value) ? value.filter((item) => typeof item === "string") : []);
+  const rows = (Array.isArray(report.packages) ? report.packages : [])
+    .filter((item) => item && typeof item.package === "string")
+    .map((item) => {
+      const decision = GATE_DECISION[item.action] || { text: "Không rõ", tone: "muted" };
+      const rule = typeof item.rule === "string" ? item.rule : "";
+      return {
+        package: item.package,
+        action: item.action || null,
+        decisionText: decision.text,
+        tone: decision.tone,
+        rule: rule || "—",
+        who: rule === "HUMAN" ? "người duyệt" : "agent",
+        reasons: list(item.reasons),
+        summary: typeof item.summary_vi === "string" && item.summary_vi.trim() ? item.summary_vi : null,
+      };
+    });
+  const rebuild = list(report.rebuild_command);
+  return {
+    present: true,
+    valid: true,
+    counts: { denied: list(report.denied).length, approved: list(report.approved).length, pending: list(report.pending).length },
+    rows,
+    rebuild: Array.isArray(report.rebuild_command) && rebuild.length ? rebuild.join(" ") : null,
+    notes: list(report.notes),
+  };
+}

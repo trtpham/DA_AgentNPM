@@ -1,0 +1,42 @@
+# Mẫu GitHub Actions: chặn PR khi lockfile thêm gói có install script bị agent chặn hoặc còn chờ người xem.
+# Chép vào .github/workflows/ của dự án ứng dụng (không phải repo đồ án).
+# Cần runner tự quản (self-hosted) có: Python 3.11+, Docker, Ollama đang chạy với mô hình trong configs,
+# và bản sao repo DA_AgentNPM ở NPM_AGENT_HOME. Agent chỉ gọi Ollama cục bộ, không gọi dịch vụ đám mây.
+name: npm-agent install gate
+
+on:
+  pull_request:
+    paths:
+      - package-lock.json
+      - package.json
+
+jobs:
+  gate:
+    runs-on: [self-hosted, gpu]
+    timeout-minutes: 120
+    env:
+      NPM_AGENT_HOME: /opt/DA_AgentNPM
+    steps:
+      - uses: actions/checkout@v4
+
+      # Không cài node_modules: tầng 0 đọc hasInstallScript trong package-lock.json,
+      # tầng 2 tải từng gói có hook bằng npm pack trong container dùng một lần.
+      - name: Quét lockfile và ghi chính sách
+        run: |
+          python3 -m experiments.scan_project \
+            --project "$GITHUB_WORKSPACE" --scan --gate --ci \
+            --reports "$RUNNER_TEMP/npm-agent-reports" \
+            --cache-dir "$NPM_AGENT_HOME/reports/scan-cache"
+        working-directory: ${{ env.NPM_AGENT_HOME }}
+
+      - name: Đính kèm báo cáo
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: npm-agent-report
+          path: |
+            npm-agent-report.md
+            npm-agent-report.json
+
+      # Mã thoát 1 của bước quét (gói bị chặn hoặc chờ người xem) làm PR thất bại.
+      # Người duyệt đọc npm-agent-report.md, quyết định, rồi commit allowScripts vào package.json.
