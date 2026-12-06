@@ -66,7 +66,11 @@ Cờ `--pace` giãn nhịp in cho dễ đọc, `--replay` phát lại lượt đ
 | `sim-cache-warm@4.2.0` | postinstall | lành · cho phép | R7 | `warm.js:7` ghi bộ đệm trong thư mục gói | 9,3 giây |
 | `sim-crc-native@1.2.0` | install | đáng ngờ · chuyển người xem | R8 | `package.json:7` chạy `node-gyp rebuild` | 10,9 giây |
 
+**Hình 1.** Kết quả quét dự án `basic` in ra màn hình (bản in rút gọn ngày 03/12).
+
 ![Kết quả quét dự án demo-shop](../hinh-anh/tuan-07-demo-du-an-terminal.png)
+
+**Hình 2.** Trình xem trace của gói bị chặn.
 
 ![Trình xem trace gói bị chặn](../hinh-anh/tuan-07-demo-du-an-viewer.jpg)
 
@@ -81,6 +85,8 @@ Cờ `--pace` giãn nhịp in cho dễ đọc, `--replay` phát lại lượt đ
 
 Ở `sim-locale-datas`, mô hình nộp kết luận khi mới đọc `lib/index.js`. Chương trình bác hai lần: lần đầu vì file bằng chứng chưa được đọc, lần sau vì dòng trích không thể hiện hành vi. Mô hình đọc tiếp `lib/util/collect.js` rồi nộp lại đúng dòng đọc khóa SSH.
 
+**Hình 3.** Dự án `hard`: chương trình bác kết luận chưa có bằng chứng, agent lần theo file được `require`.
+
 ![Agent lần theo file được require](../hinh-anh/tuan-08-demo-lan-theo-require.png)
 
 **Dự án `real`** (19 gói, chạy 06/12): 14 gói npm thật phổ biến (express, axios, react, bcrypt, puppeteer, better-sqlite3, protobufjs…) tải bằng `npm pack --ignore-scripts`, không cài, và 5 gói mô phỏng. Tầng 0 cho qua 10 gói. Agent điều tra 9 gói trong 222 giây:
@@ -90,6 +96,10 @@ Cờ `--pace` giãn nhịp in cho dễ đọc, `--replay` phát lại lượt đ
 | Chặn (R6) | 4 gói độc mô phỏng |
 | Cho phép (R7) | `protobufjs@7.4.0`, `sim-date-fmt@1.0.0` |
 | Chuyển người xem | `bcrypt@5.1.1`, `better-sqlite3@11.7.0` (R8), `puppeteer@23.10.0` (R3) |
+
+**Hình 4.** Màn hình chi tiết của một gói trong dự án `real` (`probe-lint-setup`): hook, chỉ dấu, đoạn mã mô hình đọc có số dòng, kết luận bị chương trình bác vì dòng 2 chỉ là chú thích, lớp luật R1–R8 dừng ở R6.
+
+![Màn hình chi tiết từng bước](../hinh-anh/tuan-08-demo-real-chi-tiet.png)
 
 ### 3.2. Đưa agent vào dự án thật: cổng cài đặt
 
@@ -117,6 +127,18 @@ Các phần đi kèm:
 | `npm_guard install bcrypt@5.1.1` | Chuyển người xem (R8); lần sau lấy kết quả từ bộ nhớ |
 | Lockfile thật của kho `github/docs` (1.172 mục, 1.089 gói) | Tầng 0 cho qua 1.082 gói (99,4%). Agent điều tra 7 gói trong 179 giây: cho chạy 2, chờ người xem 5, chặn 0. Lần quét lại lấy cả 7 gói từ bộ nhớ |
 
+**Hình 5.** Người duyệt quyết định 3 gói agent chưa chắc, bảng tổng kết và cổng cài đặt ghi `allowScripts`, `.npmrc`, lệnh `npm rebuild`.
+
+![Người duyệt và cổng cài đặt](../hinh-anh/tuan-08-nguoi-duyet-cong-cai-dat.png)
+
+**Hình 6.** Một tuần sau: các gói không đổi được nhớ lại theo sha256; `sim-date-fmt@1.1.0` được so với bản 1.0.0 đã nhớ rồi điều tra lại.
+
+![Bộ nhớ quyết định và so phiên bản](../hinh-anh/tuan-08-mot-tuan-sau-bo-nho.png)
+
+**Hình 7.** Tab **Cổng cài đặt** trong trình xem 2D: số gói chặn / cho chạy / chờ người xem, ai quyết định, tóm tắt tiếng Việt.
+
+![Tab Cổng cài đặt trong trình xem](../hinh-anh/tuan-08-viewer-cong-cai-dat.png)
+
 ### 3.3. Kết quả trên test `labels-v2.1` (348 gói, chạy 06/12/2026)
 
 Ba cấu hình đã khóa ngưỡng 0,95 trên dev v1 chạy một lần trên 348 gói test (148 lành, 183 độc, 17 đáng ngờ). Mã độc thuộc giai đoạn 2025–2026.
@@ -138,6 +160,10 @@ Ba cấu hình đã khóa ngưỡng 0,95 trên dev v1 chạy một lần trên 3
 | GuardDog 2.6.0 | 3,3 | 11,0 | — | — |
 
 npm audit và Socket tra cơ sở cảnh báo theo lô (một lần gọi cho cả tập), không có thời gian phân tích từng gói.
+
+**Hình 8.** F1, FPR và số gói phát hiện trong 50 gói độc ra đời sau mô hình, cho 6 hệ thống trên test `labels-v2.1`.
+
+![Biểu đồ kết quả test labels-v2.1](../hinh-anh/tuan-08-test-v21-bieu-do.png)
 
 **50 gói độc ra đời sau ngày 02/03/2026**, tức sau khi phát hành Qwen 3.5; mô hình không thể đã thấy các gói này lúc huấn luyện:
 
