@@ -52,6 +52,17 @@ def install_facts(trace: Path) -> tuple[set[str], dict]:
     return types, hooks
 
 
+def product_policy(decision: dict, types, hooks: dict) -> tuple[dict, str]:
+    """R7S and BUILD for the `npm-agent` commands: (decision, priority). Rules R1-R8 are not touched."""
+    types = set(types or ())
+    if decision.get("action") == "approve" and decision.get("rule") == "R7" and types & SENSITIVE:
+        decision = {**decision, "action": "review", "rule": "R7S",
+                    "reasons": ["Agent says benign, but the install path has sensitive indicators: "
+                                + ", ".join(sorted(types & SENSITIVE))]}
+    priority = "thấp" if decision.get("action") == "review" and build_only(hooks or {}, types) else ""
+    return decision, priority
+
+
 def flagged_by(directory: Path | None) -> set[str]:
     """Packages a baseline result folder reports with at least one issue ({ok, data.issues})."""
     if directory is None or not directory.is_dir():

@@ -26,10 +26,10 @@ def test_scan_and_guard_never_auto_approve_unless_asked(monkeypatch):
     cli.main(["scan", "D:/app", "--auto-approve"])
     cli.main(["guard", "bcrypt@5.1.1", "--review"])
     module, argv = seen[0]
-    assert module == "experiments.scan_project" and argv[2:5] == ["--scan", "--gate", "--ci"]
+    assert module == "experiments.scan_project" and argv[2:7] == ["--scan", "--gate", "--known-malware", "--strict-r7", "--ci"]
     assert "--no-auto-approve" in argv and argv[argv.index("--reports") + 1] == str(cli.REPORTS)
     assert "--no-auto-approve" not in seen[1][1] and "--auto-approve" not in seen[1][1]
-    assert seen[2][1][:4] == ["install", "bcrypt@5.1.1", "--review", "--no-auto-approve"]
+    assert seen[2][1][:5] == ["install", "bcrypt@5.1.1", "--review", "--no-auto-approve", "--strict"]
     assert str(cli.REPORTS / "_memory" / "decisions.json") in seen[2][1]
     assert cli.main([]) == 2
 

@@ -113,7 +113,7 @@ def scan(args: list[str]) -> int:
         print("dùng: npm-agent scan <thư mục dự án> [--review] [--ci] [--auto-approve] [--variant A-LLM-X]")
         return 2
     project, rest = args[0], args[1:]
-    forwarded = ["--project", str(Path(project).resolve()), "--scan", "--gate",
+    forwarded = ["--project", str(Path(project).resolve()), "--scan", "--gate", "--known-malware", "--strict-r7",
                  *[item for item in rest if item != "--auto-approve"]]
     forwarded = _with_default(_with_default(forwarded, "--reports", REPORTS), "--cache-dir", REPORTS / "scan-cache")
     if "--auto-approve" not in rest:
@@ -131,6 +131,7 @@ def guard(args: list[str]) -> int:
     rest = [item for item in args if item != "--auto-approve"]
     if "--auto-approve" not in args:
         rest.append("--no-auto-approve")
+    rest.append("--strict")
     rest = _with_default(_with_default(rest, "--reports", REPORTS), "--memory", REPORTS / "_memory" / "decisions.json")
     return _forward("experiments.npm_guard", ["install", *rest])
 

@@ -75,6 +75,8 @@ def test_write_policy_without_auto_approve_and_bad_input(tmp_path):
     outcome = write_policy(str(tmp_path), [{"package": "good@1.0.0", "decision": {"action": "approve"}}],
                            auto_approve=False)
     assert outcome["data"]["approved"] == [] and outcome["data"]["rebuild_command"] is None
+    row = outcome["data"]["packages"][0]
+    assert row["action"] == "review" and row["rule"].endswith("+confirm") and "chờ người xác nhận" in row["summary_vi"]
     assert json.loads((tmp_path / "package.json").read_text(encoding="utf-8"))["allowScripts"] == {}
     assert write_policy(str(tmp_path), [{"package": "../x", "decision": {"action": "deny"}}])["ok"] is False
     assert write_policy(str(tmp_path / "missing"), [])["ok"] is False

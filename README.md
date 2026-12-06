@@ -53,7 +53,12 @@ Kết quả ghi vào dự án:
 - `npm-agent-report.md/json`: quyết định, luật, tóm tắt tiếng Việt, cảnh báo tên giống gói phổ biến.
 - Người dùng tự chạy lệnh in ra: `npm rebuild <gói được duyệt> --ignore-scripts=false`.
 
-`--auto-approve` cho phép agent tự ghi `true` khi đủ bằng chứng (luật R7); không nên bật trên dự án thật. Kết quả quét được nhớ theo `gói@phiên_bản` + integrity; gói lên phiên bản mới được điều tra lại.
+Chính sách của lệnh `npm-agent` (đo trên tập dev, xem [`docs/danh-gia/HUONG_SAN_PHAM_DEV.md`](docs/danh-gia/HUONG_SAN_PHAM_DEV.md)):
+
+- **Chặn gói đã biết là độc trước:** OSV và cơ sở cảnh báo của npm (chỉ gửi `tên@phiên_bản` của gói có hook), agent chỉ điều tra phần còn lại.
+- **R7S:** agent nói lành nhưng đường cài có chỉ dấu nhạy cảm (đọc bí mật, biến môi trường, IP, eval, giải mã) thì vẫn chờ người xem.
+- **Ưu tiên xem:** gói chờ mà hook chỉ gọi công cụ build native quen (`node-gyp`, `prebuild-install`, `node-pre-gyp`…) được xếp ưu tiên thấp.
+- `--auto-approve` cho phép agent tự ghi `true` khi đủ bằng chứng; không nên bật trên dự án thật. `--changed-since <package-lock.json cũ>` chỉ quét gói mới hoặc đổi phiên bản. Kết quả quét được nhớ theo `gói@phiên_bản` + integrity; gói lên phiên bản mới được điều tra lại.
 
 Mẫu GitHub Actions (runner tự quản có GPU và Ollama): [`docs/ci/npm-agent.yml`](docs/ci/npm-agent.yml).
 
