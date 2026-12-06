@@ -125,7 +125,10 @@ def investigate_local(directory: Path, args, out) -> tuple[str, dict]:
     result = json.loads((run_dir / batch.result_name(package)).read_text(encoding="utf-8"))
     memory.remember(package, digest, result.get("decision") or {}, "agent", args.run_id, directory,
                     (result.get("verdict") or {}).get("description") or "")
-    return package, result
+    from experiments.policy_eval import install_facts
+
+    types, hooks = install_facts(run_dir / trace_filename(package))
+    return package, {**result, "install_types": sorted(types), "install_hooks": hooks}
 
 
 def investigate_registry(spec: str, args, out) -> tuple[str, dict]:
@@ -136,7 +139,7 @@ def investigate_registry(spec: str, args, out) -> tuple[str, dict]:
                      "dùng một lần (in lại từng bước khi xong)", "dim"), file=out)
     with contextlib.redirect_stdout(io.StringIO()):  # run_isolated prints one JSON line per package
         report = scan_target(package_specs=[spec], variant=args.variant, run_id=args.run_id,
-                             reports_dir=args.reports, run_agent=True)
+                             reports_dir=args.reports, run_agent=True, known_malware=args.strict)
     item = report["results"][0]
     package, tier = item["package"], item["tier"]
     decision = decode_fields(dict(item.get("decision") or {}))
@@ -144,20 +147,27 @@ def investigate_registry(spec: str, args, out) -> tuple[str, dict]:
     if tier == "tier0_no_hook":
         print(view.paint(f"  {package}: không có script cài đặt -> không cần agent", "benign"), file=out)
         return package, {"decision": {**decision, "reasons": ["No install hook: nothing runs at install time"]}}
+    if tier == "tier1_known_malware":
+        print(view.paint(f"  {package}: cơ sở cảnh báo của npm ghi nhận là mã độc", "malicious"), file=out)
+        return package, {"decision": decision}
     if tier == "tier1_osv_malicious":
         print(view.paint(f"  {package}: OSV đã ghi nhận là mã độc (MAL-)", "malicious"), file=out)
         return package, {"decision": {**decision, "reasons": ["OSV lists this version as malicious"]}}
     if tier == "tier1_cached":
         print(view.paint(f"  nhớ lại: {package} đã được quét trước đó (cùng integrity) -> dùng lại kết quả", "info"),
               file=out)
-        return package, {"decision": decision}
+        return package, {"decision": decision, "install_types": item.get("install_types"),
+                         "install_hooks": item.get("install_hooks")}
     run_dir = args.reports / args.run_id
     trace = run_dir / trace_filename(package)
     if trace.is_file():
         view.emit(view.render(read_events(trace), False), out, args.pace)
     result_path = run_dir / batch.result_name(package)
     result = json.loads(result_path.read_text(encoding="utf-8")) if result_path.is_file() else {"decision": decision}
-    return package, decode_fields(result)  # container results keep package text base64-encoded
+    result = decode_fields(result)  # container results keep package text base64-encoded
+    result.setdefault("install_types", item.get("install_types"))
+    result.setdefault("install_hooks", item.get("install_hooks"))
+    return package, result
 
 
 def main() -> None:
@@ -172,6 +182,8 @@ def main() -> None:
     parser.add_argument("--reports", type=Path, default=Path("reports"))
     parser.add_argument("--run-id", default=None)
     parser.add_argument("--pace", type=float, default=0.0)
+    parser.add_argument("--strict", action="store_true",
+                        help="product policy: npm advisory malware layer, R7S and BUILD priority (default of `npm-agent guard`)")
     parser.add_argument("--no-auto-approve", action="store_true",
                         help="an approval by the agent waits for a person (default of `npm-agent guard`)")
     args = parser.parse_args()
@@ -187,6 +199,13 @@ def main() -> None:
                            else investigate_registry(args.spec, args, out))
     except (ValueError, RuntimeError, OSError) as error:
         sys.exit(f"npm-guard: {error}")
+    priority = ""
+    if args.strict and result.get("install_types") is not None:
+        from experiments.policy_eval import product_policy
+
+        decision, priority = product_policy(result.get("decision") or {}, result["install_types"],
+                                            result.get("install_hooks") or {})
+        result = {**result, "decision": decision}
     if args.no_auto_approve:
         result = needs_confirmation(result)
     if (result.get("decision") or {}).get("action") == "review" and args.review:
@@ -205,6 +224,9 @@ def main() -> None:
     lines.insert(1, (f"  tóm tắt: {summary_vi(result)}", "info"))
     if warning:
         lines.insert(2, (f"  cảnh báo tên: {warning}", "warn"))
+    if priority:
+        lines.insert(2, ("  ưu tiên xem: thấp (hook chỉ gọi công cụ build native quen thuộc, không có chỉ dấu nhạy cảm)",
+                         "dim"))
     view.emit(lines, out, args.pace)
     if args.project:
         from tools.actions import write_policy

@@ -70,6 +70,17 @@ def _extract_pkg_name(rel_path: str) -> str:
     return tail
 
 
+def known_malware_packages(entries: list[dict], advisory_fn=None) -> set[str]:
+    """`name@version` that npm's bulk advisory API lists as malware (sends only names and versions)."""
+    if not entries:
+        return set()
+    from experiments.baseline_npm_audit import results_for
+
+    rows = [{"name": entry["name"], "version": entry["version"]} for entry in entries]
+    replies = results_for(rows, malware_only=True) if advisory_fn is None else advisory_fn(rows)
+    return {reply["package"] for reply in replies if reply.get("ok") and (reply.get("data") or {}).get("issues")}
+
+
 def locked_versions(lockfile: Path) -> set[tuple[str, str]]:
     """(name, version) of every package in a package-lock.json (v2/v3 `packages` or v1 `dependencies`)."""
     lock = json.loads(Path(lockfile).read_text(encoding="utf-8"))
@@ -232,6 +243,8 @@ def _write_cache(cache_dir: Path | None, row: dict, variant: str, result: dict) 
         "integrity": row.get("integrity") or "",
         "variant": variant,
         "decision": result["decision"],
+        **({"install_types": sorted(result["install_types"])} if result.get("install_types") is not None else {}),
+        **({"install_hooks": result["install_hooks"]} if result.get("install_hooks") is not None else {}),
     }
     path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
 
@@ -244,14 +257,19 @@ def prefilter_packages(
     osv_fn=osv_lookup,
     check_osv: bool = True,
     osv_all: bool = False,
+    known_malware: set[str] | None = None,
 ) -> dict:
-    """Apply Tier 0 (lifecycle hook presence) and Tier 1 (OSV + integrity cache) before agent runs."""
+    """Apply Tier 0 (lifecycle hook presence) and Tier 1 (OSV + integrity cache) before agent runs.
+
+    `known_malware`: `name@version` already listed as malware by npm's advisory database (product path).
+    """
     results: list[dict] = []
     needs_agent: list[dict] = []
     counts = {
         "total": len(entries),
         "tier0_no_hook": 0,
         "tier1_osv_malicious": 0,
+        "tier1_known_malware": 0,
         "tier1_cached": 0,
         "tier2_needs_agent": 0,
     }
@@ -275,6 +293,18 @@ def prefilter_packages(
                 })
                 continue
 
+        if known_malware and pkg in known_malware:
+            counts["tier1_known_malware"] += 1
+            results.append({
+                "package": pkg,
+                "tier": "tier1_known_malware",
+                "has_hook": has_hook,
+                "hooks": entry.get("hooks") or [],
+                "decision": {"final_label": "malicious", "label": "malicious", "action": "deny",
+                             "rule": "NPM_ADVISORY_MAL", "reasons": ["npm advisory database lists this version as malware"]},
+            })
+            continue
+
         if has_hook is False:
             counts["tier0_no_hook"] += 1
             results.append({
@@ -295,6 +325,8 @@ def prefilter_packages(
                 "has_hook": has_hook,
                 "hooks": entry.get("hooks") or [],
                 "decision": cached["decision"],
+                "install_types": cached.get("install_types"),
+                "install_hooks": cached.get("install_hooks"),
             })
             continue
 
@@ -326,6 +358,8 @@ def scan_target(
     osv_fn=osv_lookup,
     runner_fn=run_isolated,
     changed_since: Path | None = None,
+    known_malware: bool = False,
+    advisory_fn=None,
 ) -> dict:
     """Run Tier 0-1 prefilter and optional Tier 2 isolated agent inspection for real targets.
 
@@ -350,6 +384,10 @@ def scan_target(
         before = locked_versions(changed_since)
         entries_list = [entry for entry in entries_list if (entry["name"], entry["version"]) not in before]
 
+    flagged: set[str] = set()
+    if known_malware:
+        flagged = known_malware_packages([entry for entry in entries_list if entry.get("has_hook") is not False],
+                                         advisory_fn)
     plan = prefilter_packages(
         entries_list,
         variant=variant,
@@ -357,6 +395,7 @@ def scan_target(
         osv_fn=osv_fn,
         check_osv=check_osv,
         osv_all=osv_all,
+        known_malware=flagged,
     )
 
     effective_run_id = run_id or f"scan-live-{datetime.now().strftime('%Y%m%d-%H%M%S')}"
@@ -381,12 +420,20 @@ def scan_target(
             rfile = run_dir / batch.result_name(pkg)
             if rfile.is_file():
                 saved = json.loads(rfile.read_text(encoding="utf-8"))
+                trace = run_dir / str(saved.get("trace") or "")
+                if saved.get("trace") and trace.is_file():  # install facts for R7S / BUILD on the product path
+                    from experiments.policy_eval import install_facts
+
+                    types, hooks = install_facts(trace)
+                    saved["install_types"], saved["install_hooks"] = sorted(types), hooks
                 _write_cache(cache_dir, item, variant, saved)
                 if pkg in by_pkg and isinstance(saved.get("decision"), dict):
                     by_pkg[pkg]["tier"] = "tier2_agent"
                     by_pkg[pkg]["status"] = saved.get("status")
                     by_pkg[pkg]["decision"] = saved["decision"]
                     by_pkg[pkg]["elapsed_s"] = saved.get("elapsed_s")
+                    by_pkg[pkg]["install_types"] = saved.get("install_types")
+                    by_pkg[pkg]["install_hooks"] = saved.get("install_hooks")
 
     if project_dir is not None and (project_dir / "package.json").is_file():
         for item in plan["results"]:
@@ -409,7 +456,8 @@ def _format_summary(report: dict) -> str:
     c = report["counts"]
     lines = [
         f"Prefilter ({report['variant']}): total={c['total']} | tier0_no_hook={c['tier0_no_hook']} "
-        f"| tier1_osv_malicious={c['tier1_osv_malicious']} | tier1_cached={c['tier1_cached']} "
+        f"| tier1_osv_malicious={c['tier1_osv_malicious']} | tier1_known_malware={c.get('tier1_known_malware', 0)} "
+        f"| tier1_cached={c['tier1_cached']} "
         f"| tier2_needs_agent={c['tier2_needs_agent']}",
     ]
     if report.get("run_id"):
@@ -429,8 +477,11 @@ def _format_summary(report: dict) -> str:
     return "\n".join(lines)
 
 
-def gate_results(report: dict) -> list[dict]:
-    """Packages that can run an install script: decided ones keep their decision, the rest stay pending."""
+def gate_results(report: dict, strict_r7: bool = False) -> list[dict]:
+    """Packages that can run an install script: decided ones keep their decision, the rest stay pending.
+
+    strict_r7 (product path): R7S and the BUILD priority of experiments.policy_eval.product_policy.
+    """
     rows = []
     for item in report["results"]:
         if item.get("tier") == "tier0_no_hook":
@@ -441,7 +492,12 @@ def gate_results(report: dict) -> list[dict]:
             "action": "review", "label": "suspicious", "rule": "pending", "reasons": ["not scanned by the agent yet"]}
         from experiments.gate_notes import name_warning, summary_vi
 
-        rows.append({"package": item["package"], "decision": decision,
+        priority = ""
+        if strict_r7 and item.get("install_types") is not None:
+            from experiments.policy_eval import product_policy
+
+            decision, priority = product_policy(decision, item.get("install_types"), item.get("install_hooks") or {})
+        rows.append({"package": item["package"], "decision": decision, "priority": priority,
                      "summary_vi": summary_vi({"decision": decision}), "name_warning": name_warning(item["package"])})
     return rows
 
@@ -466,6 +522,10 @@ def main() -> None:
     parser.add_argument("--no-osv", action="store_true", help="Skip OSV lookup in Tier 1")
     parser.add_argument("--osv-all", action="store_true", help="Check OSV even for packages without install hooks")
     parser.add_argument("--json", action="store_true", help="Print structured JSON instead of text summary")
+    parser.add_argument("--known-malware", action="store_true",
+                        help="deny versions npm's advisory database lists as malware before running the agent")
+    parser.add_argument("--strict-r7", action="store_true",
+                        help="R7S: an R7 approval with sensitive install indicators goes to review; mark build-only reviews low priority")
     parser.add_argument("--changed-since", type=Path,
                         help="older package-lock.json: scan only packages that are new or changed version")
     parser.add_argument("--gate", action="store_true",
@@ -494,13 +554,15 @@ def main() -> None:
             check_osv=not args.no_osv,
             osv_all=args.osv_all,
             changed_since=args.changed_since,
+            known_malware=args.known_malware,
         )
     if args.json:
         print(json.dumps(report, ensure_ascii=False, indent=2))
     else:
         print(_format_summary(report))
     if args.gate or args.ci:
-        policy = write_policy(str(args.project), gate_results(report), auto_approve=not args.no_auto_approve)
+        policy = write_policy(str(args.project), gate_results(report, strict_r7=args.strict_r7),
+                              auto_approve=not args.no_auto_approve)
         if not policy["ok"]:
             sys.exit(f"install gate failed: {policy['error']}")
         data = policy["data"]

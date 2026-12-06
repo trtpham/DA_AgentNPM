@@ -118,6 +118,7 @@ def test_prefilter_tier0_osv_and_cache(tmp_path: Path) -> None:
         "total": 3,
         "tier0_no_hook": 1,
         "tier1_osv_malicious": 1,
+        "tier1_known_malware": 0,
         "tier1_cached": 0,
         "tier2_needs_agent": 1,
     }
@@ -241,3 +242,26 @@ def test_changed_since_scans_only_new_or_bumped_packages(tmp_path):
     assert locked_versions(old) == {("a", "1.0.0"), ("b", "1.0.0")}
     report = scan_target(project_dir=project, changed_since=old, cache_dir=None, check_osv=False)
     assert sorted(item["package"] for item in report["results"]) == ["b@1.1.0", "c@2.0.0"]
+
+
+def test_known_malware_layer_denies_before_the_agent_and_strict_r7_in_gate(tmp_path):
+    from experiments.scan_project import gate_results, known_malware_packages, prefilter_packages
+
+    entries = [{"name": "bad", "version": "1.0.0", "has_hook": True, "hooks": ["postinstall"]},
+               {"name": "good", "version": "2.0.0", "has_hook": True, "hooks": ["install"]}]
+    flagged = known_malware_packages(entries, advisory_fn=lambda rows: [
+        {"package": "bad@1.0.0", "ok": True, "data": {"issues": 1}},
+        {"package": "good@2.0.0", "ok": True, "data": {"issues": 0}}])
+    assert flagged == {"bad@1.0.0"}
+    plan = prefilter_packages(entries, cache_dir=None, check_osv=False, known_malware=flagged)
+    assert plan["counts"]["tier1_known_malware"] == 1 and [e["name"] for e in plan["needs_agent"]] == ["good"]
+    report = {"results": [
+        {"package": "env@1.0.0", "tier": "tier2_agent", "install_types": ["environment", "url"], "install_hooks": {},
+         "decision": {"action": "approve", "label": "benign", "rule": "R7", "reasons": []}},
+        {"package": "native@1.0.0", "tier": "tier2_agent", "install_types": ["url"],
+         "install_hooks": {"install": "node-gyp rebuild"},
+         "decision": {"action": "review", "label": "suspicious", "rule": "R8", "reasons": []}}]}
+    plain = gate_results(report)
+    strict = gate_results(report, strict_r7=True)
+    assert plain[0]["decision"]["rule"] == "R7" and strict[0]["decision"]["rule"] == "R7S"
+    assert strict[0]["decision"]["action"] == "review" and strict[1]["priority"] == "thấp"

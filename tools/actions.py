@@ -75,7 +75,8 @@ def write_policy(project_dir: str, results: list[dict], auto_approve: bool = Tru
             rows.append({"package": package, "action": action, "label": decision.get("label"),
                          "rule": decision.get("rule"), "reasons": list(decision.get("reasons") or [])[:3],
                          **({"summary_vi": str(item["summary_vi"])[:300]} if item.get("summary_vi") else {}),
-                         **({"name_warning": str(item["name_warning"])[:200]} if item.get("name_warning") else {})})
+                         **({"name_warning": str(item["name_warning"])[:200]} if item.get("name_warning") else {}),
+                         **({"priority": str(item["priority"])[:20]} if item.get("priority") else {})})
     except (OSError, ValueError, TypeError) as error:
         return {"ok": False, "data": None, "error": str(error)[:300]}
 
@@ -103,6 +104,10 @@ def write_policy(project_dir: str, results: list[dict], auto_approve: bool = Tru
             approved.append(row["package"])
         else:
             pending.append(row["package"])
+        if row["action"] == "approve" and row["package"] in pending:
+            # not written (auto-approve off or denied before): the report must not say approve
+            row.update(action="review", rule=f"{row['rule']}+confirm",
+                       summary_vi=f"Agent đề xuất cho phép ({row['rule']}), chờ người xác nhận.")
     manifest["allowScripts"] = allow
     manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     _set_ignore_scripts(project / ".npmrc")
@@ -116,10 +121,13 @@ def write_policy(project_dir: str, results: list[dict], auto_approve: bool = Tru
                         "npm 12 matches pinned pkg@version approvals only when package-lock.json has `resolved` URLs."]}
     (project / "npm-agent-report.json").write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n",
                                                    encoding="utf-8")
-    table = ["| Gói | Quyết định | Luật | Tóm tắt | Cảnh báo tên |", "| --- | --- | --- | --- | --- |"]
-    table += [f"| `{row['package']}` | {row['action']} | {row['rule'] or '—'} | "
+    order = {"deny": 0, "review": 1, "approve": 2}
+    shown = sorted(rows, key=lambda row: (order[row["action"]], row.get("priority") == "thấp", row["package"]))
+    table = ["| Gói | Quyết định | Ưu tiên xem | Luật | Tóm tắt | Cảnh báo tên |", "| --- | --- | --- | --- | --- | --- |"]
+    table += [f"| `{row['package']}` | {row['action']} | "
+              f"{(row.get('priority') or 'cao') if row['action'] == 'review' else '—'} | {row['rule'] or '—'} | "
               f"{(row.get('summary_vi') or '; '.join(row['reasons']))[:150]} | {row.get('name_warning') or ''} |"
-              for row in rows]
+              for row in shown]
     lines = ["# Báo cáo cổng cài đặt npm-agent", "", f"Chặn: {len(denied)} · cho chạy: {len(approved)} · "
              f"chờ người xem: {len(pending)}", "", *table, ""]
     if rebuild:
