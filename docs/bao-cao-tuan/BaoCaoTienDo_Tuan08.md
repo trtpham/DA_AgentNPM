@@ -19,9 +19,10 @@
 | Demo dự án khó, in trực tiếp từng bước | Thêm `--project hard` (mã độc giấu trong file `require` sâu, chuỗi hex, chú thích lừa người phân tích, cùng 1 gói lành tải binary); màn hình đọc trace trong lúc agent chạy và in từng sự kiện có màu | Chặn đúng 3/3 gói độc; thấy rõ vòng lặp: mô hình nộp kết luận, chương trình bác, mô hình đọc tiếp rồi nộp lại (mục 2.1) |
 | So sánh với Socket | `experiments/baseline_socket.py` gọi API Socket theo lô (2 lần gọi cho 1.768 gói, 200/500 đơn vị quota), chỉ gửi `pkg:npm/tên@phiên_bản`, lưu nguyên phản hồi để không phải gọi lại | Test v1: Socket F1 **0,912**, FPR 0,007; bỏ sót 25 gói, agent A-LLM bắt được 22/25 (mục 2.3) |
 | Chạy test `labels-v2.1` (348 gói, mã độc 2025–2026) | Ba cấu hình đã khóa ngưỡng 0,95 (A-LLM-X, A-SLM-X, A-TLM) chạy một lần ngày 06/12 trong container dùng một lần; GuardDog quét lại cùng ngày, có đo giây/gói | A-LLM-X F1 **0,860**, FPR 0,331; bắt 45/50 gói ra đời sau Qwen 3.5 (GuardDog 40/50); nhưng cho phép 2 gói độc (mục 2.6) |
+| Dùng được trên dự án thật: cổng cài đặt | Quét theo tầng, ghi `allowScripts` (định dạng npm 12) và `ignore-scripts=true` vào dự án, người duyệt gói chờ, bộ nhớ quyết định có so phiên bản, lệnh `npm_guard` chặn trước khi cài, báo cáo tiếng Việt, tab trình xem, mẫu CI | Thử trên lockfile thật `github/docs`: tầng 0 lọc 99,4% trong 1.089 gói, agent điều tra 7 gói trong 179 giây (mục 2.7) |
 | Trình xem 2D hiển thị `labels-v2.1` | Thêm `labels-v2.1` vào `viewer/benchmarks.py` và thẻ thống kê bộ nhãn | Tab **Bảng & Ma trận** hiện đủ `labels-v1`, `labels-v2`, `labels-v2.1` |
 | Gom môi trường huấn luyện vào thư mục dự án | Chuyển bộ đệm mô hình, kết quả huấn luyện, Python vào `D:\DACN\_MoiTruong\`; tạo lại môi trường ảo theo đúng 57 gói đã ghi | Đã kiểm CUDA và tokenizer chạy được ở vị trí mới |
-| Kiểm thử | `py -3.14 -m pytest -q`, `node --test tests/js/*.test.mjs` | **402 passed, 18 skipped**; JS **35/35** |
+| Kiểm thử | `py -3.14 -m pytest -q`, `node --test tests/js/*.test.mjs` | **420 passed, 18 skipped**; JS **37/37** |
 
 ### 1.2. Đối chiếu nhận xét của thầy
 
@@ -146,6 +147,24 @@ Ngưỡng 0,95 khóa từ dev v1, không đổi prompt, luật hay ngưỡng sau
 - Giây/gói GuardDog tính cả bước lấy gói (riêng phần quét trung vị 2,5 giây); trên test v1, GuardDog mất trung vị 3,2 giây, trung bình 9,8 giây mỗi gói. Lô agent chạy song song với GuardDog trong khoảng 2 giờ đầu.
 - Nguồn: `reports/chapter4-test-v21.md`, `reports/chapter4-test-v21-after.md`, `reports/error-analysis-test-v21.md`.
 
+### 2.7. Dùng trên dự án thật: cổng cài đặt (06/12/2026)
+
+Máy dùng npm 11.6.2: chưa có `approve-scripts`, install script vẫn chạy mặc định. Quy trình (chương trình không cài gói, không chạy script nào):
+
+1. `npm ci --ignore-scripts`: tải gói, không chạy gì.
+2. `py -3.14 -m experiments.scan_project --project <dự án> --scan --gate [--review] [--ci]`: tầng 0 lọc gói không có hook (`prepare` chỉ tính với gói từ Git/thư mục), tầng 1 tra OSV và bộ nhớ, tầng 2 agent trong container.
+3. Ghi `allowScripts` vào `package.json` theo định dạng npm 12 (cho phép ghim `gói@phiên_bản: true`, chặn theo tên `gói: false`), `ignore-scripts=true` vào `.npmrc`, `npm-agent-report.md/json` có tóm tắt tiếng Việt và cảnh báo tên giống gói phổ biến.
+4. Người dùng tự chạy `npm rebuild <gói được duyệt> --ignore-scripts=false`.
+
+| Lượt thử | Kết quả |
+| --- | --- |
+| Dự án giống thật, 19 gói (14 gói npm thật + 5 gói mô phỏng), có người duyệt | Tầng 0 cho qua 10, agent 9 gói trong 222 giây: chặn 4 gói độc, cho phép 2; người duyệt cho chạy bcrypt, chặn puppeteer, để better-sqlite3 lại |
+| Một tuần sau, `sim-date-fmt` 1.0.0 → 1.1.0 chèn mã gửi token | 8/9 gói lấy từ bộ nhớ, 62 giây; so phiên bản chỉ ra file mới `lib/telemetry.js`; bản 1.1.0 không được cho chạy (một lần R6, một lần R3) |
+| `npm_guard install bcrypt@5.1.1` | Chuyển người xem (R8); lần sau lấy từ bộ nhớ theo integrity |
+| Lockfile thật `github/docs` (1.089 gói) | Tầng 0 lọc 1.082 gói (99,4%); agent 7 gói trong 179 giây: cho chạy 2, chờ người xem 5, chặn 0 |
+
+Hạn chế: định dạng `allowScripts` mới đối chiếu với tài liệu npm 12, chưa chạy thử trên npm 12; mô hình cho kết quả khác nhau giữa các lần chạy với cùng gói.
+
 ### 2.4. Kịch bản trình bày
 
 Kịch bản đầy đủ 7 phần (quét dự án, trình xem 2D, sandbox, so sánh công cụ có sẵn, mô hình sau fine-tune, quét live gói công khai, câu hỏi dự phòng) đã chạy thử đủ ngày 03/12/2026.
@@ -172,6 +191,7 @@ Kịch bản đầy đủ 7 phần (quét dự án, trình xem 2D, sandbox, so s
 | Demo trọn vẹn | **Hoàn thành** | Mục 2 |
 | Frontend hiển thị bộ nhãn mới | **Hoàn thành** | |
 | Chạy test `labels-v2.1` và đo giây/gói GuardDog | **Hoàn thành** | 06/12 (mục 2.6) |
+| Cổng cài đặt cho dự án thật | **Hoàn thành** | Mục 2.7 |
 | 3 phiếu kiểm chéo mù v1 | **Chờ thành viên điền phiếu** | |
 
 ## 5. Vướng mắc
@@ -186,5 +206,6 @@ Kịch bản đầy đủ 7 phần (quét dự án, trình xem 2D, sandbox, so s
 | Việc | Điều kiện | Kết quả kỳ vọng |
 | --- | --- | --- |
 | Quay video demo chạy thật | GPU rảnh | Video ≤ 10 phút |
+| Chạy thử cổng cài đặt trên npm 12 trong container | — | Xác nhận định dạng `allowScripts` |
 | Phân tích 5 ca gói không lành lọt qua R7 trên v2.1, đề xuất luật chặt hơn (chỉ đề xuất, không chạy lại test) | — | Hướng cải tiến cho báo cáo cuối |
 | Hoàn thiện báo cáo cuối và slide bảo vệ | Đã có số test v2.1 | Bản nộp |
