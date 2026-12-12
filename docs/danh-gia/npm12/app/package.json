@@ -1,0 +1,2 @@
+{ "name": "gate-app", "version": "1.0.0", "private": true,
+  "dependencies": { "gate-ok": "1.0.0", "gate-bad": "1.0.0", "gate-pending": "1.0.0" } }
