@@ -66,7 +66,7 @@ Mẫu GitHub Actions (runner tự quản có GPU và Ollama): [`docs/ci/npm-agen
 
 - Trên 348 gói test (mã độc 2025–2026): agent 9B F1 0,860, FPR 0,331; GuardDog 0,873, Socket 0,942. Agent bắt nhiều gói các công cụ kia bỏ sót nhưng báo nhầm nhiều hơn, và **2 gói độc lọt qua luật R7**.
 - Kết luận của mô hình có thể khác nhau giữa các lần chạy với cùng một gói.
-- Định dạng `allowScripts` được đối chiếu với tài liệu npm 12.2.3, chưa chạy thử trên npm 12.
+- `allowScripts` đã chạy thử trên npm 12.2.3 (container, registry cục bộ, 3 gói thử vô hại: `docs/danh-gia/npm12/`); chưa thử trên dự án thật dùng npm 12.
 - Chỉ phân tích install script (`preinstall`, `install`, `postinstall`, `prepare` của gói Git); mã độc chạy khi `import` không được xét.
 - Nhãn đánh giá do AI rà soát, chưa có người kiểm chéo đầy đủ.
 - Mới kiểm trên Windows 11; Linux chỉ thử trong máy ảo sandbox.
@@ -113,4 +113,4 @@ npm-agent guard bcrypt@5.1.1 --project /path/to/app --review
 npm-agent view                                           # read-only trace viewer, http://127.0.0.1:8765/
 ```
 
-Then run the printed `npm rebuild <approved packages> --ignore-scripts=false` yourself. Known limits: false-positive rate ~0.33, results can vary between runs, the npm 12 format is checked against the npm 12.2.3 docs only, and there is **no license yet**: until the team picks one, the code is for reference only.
+Then run the printed `npm rebuild <approved packages> --ignore-scripts=false` yourself. Known limits: false-positive rate ~0.33, results can vary between runs, the npm 12 `allowScripts` output was tested on npm 12.2.3 with 3 harmless test packages only, and there is **no license yet**: until the team picks one, the code is for reference only.

@@ -1,0 +1,11 @@
+storage: /verdaccio/storage/data
+auth:
+  htpasswd:
+    file: /verdaccio/storage/htpasswd
+    max_users: -1
+uplinks: {}
+packages:
+  '**':
+    access: $all
+    publish: $anonymous
+log: { type: stdout, format: pretty, level: warn }
