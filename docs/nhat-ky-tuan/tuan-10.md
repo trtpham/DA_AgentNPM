@@ -12,13 +12,5 @@ Demo chạy ổn định dưới 5 phút; kết luận có file/dòng bằng ch�
 
 ## Nhật ký
 
-- Ngày / người thực hiện / người kiểm tra: chưa cập nhật.
-- Đã làm: chưa cập nhật.
-- Kiểm chứng (lệnh và PASS/FAIL/NOT_RUN): chưa cập nhật.
-- Vướng mắc / bước tiếp: chưa cập nhật.
-
-## Ảnh kết quả
-
-![Chưa có ảnh kết quả tuần 10](../hinh-anh/chua-co-anh.svg)
-
-*Thay ảnh này bằng ảnh kết quả thật khi có bằng chứng.*
+- Đã làm: kịch bản và hướng dẫn quay video demo (dự án giống thật, dự án khó, người duyệt, cổng cài đặt, sandbox).
+- Còn lại: quay và dựng video, nộp bản cuối.

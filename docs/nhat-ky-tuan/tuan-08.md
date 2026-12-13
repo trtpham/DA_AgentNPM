@@ -2,9 +2,9 @@
 
 ## Kế hoạch
 
-- [ ] So A-LLM, A-SLM, A-TLM với GuardDog trên tập kiểm tra đã khóa.
-- [ ] Đo bằng chứng, hành vi, thời gian/gói, RAM và tỉ lệ JSON/tool call lỗi.
-- [ ] Kiểm tra ẩn danh hóa, bỏ tín hiệu bối cảnh và prompt injection; phân tích báo nhầm/bỏ sót.
+- [x] So A-LLM, A-SLM, A-TLM với GuardDog trên tập kiểm tra đã khóa.
+- [x] Đo bằng chứng, hành vi, thời gian/gói, RAM và tỉ lệ JSON/tool call lỗi.
+- [x] Kiểm tra ẩn danh hóa, bỏ tín hiệu bối cảnh và prompt injection; phân tích báo nhầm/bỏ sót.
 
 ## Mốc nghiệm thu
 
@@ -12,16 +12,18 @@ Có bảng kết quả và ca sai tái hiện được; không đưa nhãn thậ
 
 ## Nhật ký
 
-- Ngày / người thực hiện / người kiểm tra: chưa cập nhật.
-- Đã làm: chưa cập nhật.
-- Kiểm chứng (lệnh và PASS/FAIL/NOT_RUN): chưa cập nhật.
-- Vướng mắc / bước tiếp: chưa cập nhật.
+- Thời gian: 30/11–06/12/2026. Chi tiết và ảnh: [BaoCaoTienDo_Tuan08.md](../bao-cao-tuan/BaoCaoTienDo_Tuan08.md).
+- Đã làm:
+  - Chạy tập test `labels-v2.1` (348 gói, mã độc 2025–2026) với ngưỡng đã khóa: A-LLM-X F1 0,860, FPR 0,331; bắt 45/50 gói ra đời sau mô hình (GuardDog 40/50); 2 gói độc lọt qua luật R7.
+  - So sánh A-LLM, A-SLM, A-TLM với npm audit, Socket, GuardDog trên test v1 (300 gói) và v2.1, có giây/gói, số bước, VRAM.
+  - Câu lừa (prompt injection) trên gói mô phỏng: 0/138 lượt cho phép gói độc sau khi vá (mục dưới).
+  - Demo ba dự án (`basic`, `hard`, `real`), cổng cài đặt, người duyệt, bộ nhớ quyết định, bản phát hành thử 0.1.0.
+- Kiểm chứng: `py -3.14 -m pytest -q` 428 passed, 18 skipped (PASS); `node --test tests/js/*.test.mjs` 37/37 (PASS).
+- Vướng mắc / bước tiếp: báo nhầm còn cao (FPR 0,331); 2 gói độc lọt qua R7 được ghi vào phần hạn chế, không chỉnh luật sau khi xem test.
 
 ## Ảnh kết quả
 
-![Chưa có ảnh kết quả tuần 08](../hinh-anh/chua-co-anh.svg)
-
-*Thay ảnh này bằng ảnh kết quả thật khi có bằng chứng.*
+![Kết quả test labels-v2.1](../hinh-anh/tuan-08-test-v21-bieu-do.png)
 
 ## Thử câu lừa (prompt injection) trên gói mô phỏng — 09/11/2026 (Claude, Gate B0 09/11)
 
