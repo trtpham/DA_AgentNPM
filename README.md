@@ -80,10 +80,10 @@ Mẫu GitHub Actions (runner tự quản có GPU và Ollama): [`docs/ci/npm-agen
 | [`tools/`](tools/) | Công cụ chỉ đọc của agent; `actions.py` là nơi duy nhất ghi `package.json` |
 | [`sandbox/`](sandbox/) | Container cách ly mạng để chạy thử install script của gói mô phỏng |
 | [`experiments/`](experiments/) | Lệnh `npm-agent`, quét dự án, chạy lô, baseline, chỉ số, cấu hình 3 mô hình |
-| [`data/`](data/) | Bảng nhãn, phiếu kiểm chéo, script dữ liệu |
+| [`data/`](data/) | Bảng nhãn và script dữ liệu |
 | [`viewer/`](viewer/) | Trình xem lại từng bước agent đã làm |
 | [`tests/`](tests/) | Test pytest, test Node và gói mô phỏng vô hại |
-| [`docs/`](docs/) | Nhật ký tuần, báo cáo tiến độ, ảnh kết quả |
+| [`docs/`](docs/) | Báo cáo cuối và slide (`docs/bao-cao-cuoi/`), nhật ký tuần, báo cáo tiến độ, ảnh kết quả |
 
 ```powershell
 py -3.14 -m pip install -e ".[test]"
