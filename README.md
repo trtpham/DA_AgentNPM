@@ -29,6 +29,8 @@ npm-agent setup                       # build 3 image Docker từ repo + ollama 
 
 Cài bằng `-e` từ bản clone là bắt buộc: lúc quét, mã nguồn được mount chỉ đọc vào container.
 
+Nếu báo không tìm thấy lệnh `npm-agent` (pip cài vào thư mục người dùng chưa có trong PATH), thêm thư mục đó vào PATH, ví dụ trên Windows: `$env:Path += ";$env:APPDATA\Python\Python314\Scripts"`; hoặc gọi `py -3.14 -m experiments.cli <lệnh>`.
+
 ## Dùng
 
 ```powershell
@@ -104,6 +106,7 @@ node --test tests/js/*.test.mjs
 ```bash
 git clone https://github.com/trtpham/DA_AgentNPM.git && cd DA_AgentNPM
 python -m pip install -e .        # editable install is required (code is mounted into the containers)
+# if `npm-agent` is not found, add pip's user Scripts folder to PATH or use: python -m experiments.cli <command>
 npm-agent doctor                  # check Docker, images, Ollama, model, npm
 npm-agent setup                   # build the 3 Docker images from this repo and pull the model (asks first)
 
