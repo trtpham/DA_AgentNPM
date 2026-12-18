@@ -25,7 +25,7 @@ from tools.actions import apply_decision
 from tools.fetch import fetch_package
 from tools.static import read_manifest
 
-CONFIGS = Path("experiments/configs")
+CONFIGS = Path(__file__).resolve().parent / "configs"  # not cwd: `npm-agent` runs from the user's project folder
 RUN_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,127}\Z")
 
 

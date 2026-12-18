@@ -141,3 +141,10 @@ def test_chat_sends_yaml_overrides_to_ollama(monkeypatch):
     assert sent["options"]["num_gpu"] == 99
     agent_run._chat("m", [])
     assert sent["options"]["num_ctx"] == agent_run.CHAT_OPTIONS["num_ctx"] and "num_gpu" not in sent["options"]
+
+
+def test_configs_load_from_any_working_directory(tmp_path, monkeypatch):
+    # `npm-agent scan` runs from the user's project folder, not from the repository
+    monkeypatch.chdir(tmp_path)
+    assert batch.load_config("A-LLM-X")["model"]
+    assert "A-LLM-X" in batch.variants()
