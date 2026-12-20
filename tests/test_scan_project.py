@@ -265,3 +265,44 @@ def test_known_malware_layer_denies_before_the_agent_and_strict_r7_in_gate(tmp_p
     strict = gate_results(report, strict_r7=True)
     assert plain[0]["decision"]["rule"] == "R7" and strict[0]["decision"]["rule"] == "R7S"
     assert strict[0]["decision"]["action"] == "review" and strict[1]["priority"] == "thấp"
+
+
+def test_copy_gate_report_only_into_an_existing_run_folder(tmp_path):
+    from experiments.scan_project import copy_gate_report
+
+    project = tmp_path / "app"
+    project.mkdir()
+    (project / "npm-agent-report.json").write_text('{"pending": ["a@1.0.0"]}', encoding="utf-8")
+    (project / "npm-agent-report.md").write_text("# report\n", encoding="utf-8")
+    missing = tmp_path / "reports" / "no-run"
+    assert copy_gate_report(project, missing) is False and not missing.exists()
+    run_dir = tmp_path / "reports" / "scan-live-1"
+    run_dir.mkdir(parents=True)
+    assert copy_gate_report(project, run_dir) is True
+    assert json.loads((run_dir / "npm-agent-report.json").read_text(encoding="utf-8"))["pending"] == ["a@1.0.0"]
+    assert (run_dir / "npm-agent-report.md").read_text(encoding="utf-8") == "# report\n"
+
+
+def test_scan_gate_report_reaches_the_viewer_gate_tab(tmp_path, monkeypatch):
+    """`npm-agent scan --gate`: the viewer tab "Cổng cài đặt" of the run shows the decisions."""
+    import sys
+
+    from experiments import scan_project
+    from viewer.server import _install_gate
+
+    project = tmp_path / "app"
+    project.mkdir()
+    (project / "package.json").write_text('{"name": "app"}', encoding="utf-8")
+    reports = tmp_path / "reports"
+    (reports / "scan-live-t").mkdir(parents=True)  # created by the agent run
+    report = {"run_id": "scan-live-t", "variant": "A-LLM-X",
+              "counts": {"total": 1, "tier0_no_hook": 0, "tier1_osv_malicious": 0, "tier1_cached": 0,
+                         "tier2_needs_agent": 1},
+              "results": [{"package": "b@1.0.0", "tier": "tier2_agent",
+                           "decision": {"action": "review", "label": "suspicious", "rule": "R8", "reasons": []}}]}
+    monkeypatch.setattr(scan_project, "scan_target", lambda **kwargs: report)
+    monkeypatch.setattr(sys, "argv", ["scan_project", "--project", str(project), "--gate", "--reports", str(reports)])
+    scan_project.main()
+    gate = _install_gate(reports / "scan-live-t")
+    assert gate["present"] is True
+    assert [item["package"] for item in gate["packages"]] == ["b@1.0.0"]

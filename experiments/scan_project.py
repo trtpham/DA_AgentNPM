@@ -477,6 +477,21 @@ def _format_summary(report: dict) -> str:
     return "\n".join(lines)
 
 
+GATE_REPORTS = ("npm-agent-report.json", "npm-agent-report.md")
+
+
+def copy_gate_report(project: Path, run_dir: Path) -> bool:
+    """Copy the install-gate report written by write_policy into reports/<run_id>/ (viewer tab "Cổng cài đặt").
+
+    Only a run that has its own folder (the agent ran) gets a copy; nothing is created otherwise.
+    """
+    if not run_dir.is_dir():
+        return False
+    for name in GATE_REPORTS:
+        (run_dir / name).write_bytes((Path(project) / name).read_bytes())
+    return True
+
+
 def gate_results(report: dict, strict_r7: bool = False) -> list[dict]:
     """Packages that can run an install script: decided ones keep their decision, the rest stay pending.
 
@@ -566,6 +581,8 @@ def main() -> None:
         if not policy["ok"]:
             sys.exit(f"install gate failed: {policy['error']}")
         data = policy["data"]
+        if report.get("run_id"):
+            copy_gate_report(args.project, args.reports / report["run_id"])
         print(f"\nCổng cài đặt: chặn {len(data['denied'])}, cho chạy {len(data['approved'])}, "
               f"chờ người xem {len(data['pending'])}; đã ghi {', '.join(data['files'])} trong {args.project}")
         if data["rebuild_command"]:

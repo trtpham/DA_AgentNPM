@@ -138,8 +138,10 @@ def investigate_registry(spec: str, args, out) -> tuple[str, dict]:
     print(view.paint("  tầng 0–1: đọc metadata registry, tra OSV và bộ đệm kết quả; tầng 2: agent trong container "
                      "dùng một lần (in lại từng bước khi xong)", "dim"), file=out)
     with contextlib.redirect_stdout(io.StringIO()):  # run_isolated prints one JSON line per package
+        # cache next to the reports (not cwd-relative: `npm-agent guard` runs from the user's project)
         report = scan_target(package_specs=[spec], variant=args.variant, run_id=args.run_id,
-                             reports_dir=args.reports, run_agent=True, known_malware=args.strict)
+                             reports_dir=args.reports, cache_dir=args.reports / "scan-cache", run_agent=True,
+                             known_malware=args.strict)
     item = report["results"][0]
     package, tier = item["package"], item["tier"]
     decision = decode_fields(dict(item.get("decision") or {}))
@@ -234,6 +236,10 @@ def main() -> None:
         written = write_policy(str(args.project), [{"package": package, "decision": result.get("decision") or {},
                                                     "summary_vi": summary_vi(result), "name_warning": warning}],
                                auto_approve=not args.no_auto_approve)
+        if written["ok"]:
+            from experiments.scan_project import copy_gate_report
+
+            copy_gate_report(args.project, args.reports / args.run_id)
         message = (f"  đã ghi allowScripts vào {args.project / 'package.json'}" if written["ok"]
                    else f"  không ghi được chính sách: {written['error']}")
         print(view.paint(message, "dim"), file=out)
