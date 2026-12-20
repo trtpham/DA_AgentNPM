@@ -133,6 +133,8 @@ def write_policy(project_dir: str, results: list[dict], auto_approve: bool = Tru
     if rebuild:
         lines += ["Chạy script của các gói đã duyệt (người dùng tự chạy):", "", f"    {' '.join(rebuild)}", ""]
     lines += [f"- {note}" for note in report["notes"]]
-    (project / "npm-agent-report.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    # utf-8-sig: Windows PowerShell 5.1 Get-Content reads a BOM-less file as ANSI and garbles Vietnamese.
+    # The JSON report stays BOM-free (RFC 8259; json.loads and JSON.parse reject a BOM).
+    (project / "npm-agent-report.md").write_text("\n".join(lines) + "\n", encoding="utf-8-sig")
     return {"ok": True, "data": {**report, "files": ["package.json", ".npmrc", "npm-agent-report.json",
                                                      "npm-agent-report.md"]}, "error": None}

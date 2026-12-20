@@ -19,7 +19,7 @@ from agent.semantics import (BLIND_ALIAS, TECHNIQUES, blind_manifest, blind_read
                              shows_technique, technique_family)
 from agent.trace import NullTraceWriter, TraceWriter
 from tools import explore
-from tools.static import (LIFECYCLE, RISK_INDICATORS, deobfuscate, external_commands, extract_indicators,
+from tools.static import (LIFECYCLE, MAX_LINES, RISK_INDICATORS, deobfuscate, external_commands, extract_indicators,
                           install_targets, read_file, read_manifest, script_targets)
 
 # The four original tools; a config without `tools:` keeps exactly this set (backward compatible).
@@ -191,6 +191,20 @@ def _chat(model: str, messages: list[dict], final: bool = False, retry: int = 0,
         finally:
             connection.close()
     raise AssertionError("unreachable")
+
+
+def _cap_read(arguments):
+    """A model read_file range longer than MAX_LINES becomes its first MAX_LINES lines (a new dict).
+
+    Only for model calls: read_file itself, and the program's evidence check, still reject such a range.
+    Anything else (bad types, start < 1, end < start) is returned unchanged for _tool to reject.
+    """
+    if not isinstance(arguments, dict):
+        return arguments
+    start, end = arguments.get("start", 1), arguments.get("end", MAX_LINES)
+    if type(start) is not int or type(end) is not int or start < 1 or end - start + 1 <= MAX_LINES:
+        return arguments
+    return {**arguments, "start": start, "end": start + MAX_LINES - 1}
 
 
 def _tool(package: str, name: str, arguments: dict, allowed: tuple[str, ...] = DEFAULT_TOOLS) -> dict:
@@ -530,6 +544,9 @@ class _Session:
             function = call.get("function", {})
             name, arguments = function.get("name"), function.get("arguments", {})
             started = self.start_tool(name, arguments)
+            asked = arguments
+            if name == "read_file":
+                arguments = _cap_read(arguments)
             if name == "sandbox_report" and self.sandbox_result is not None and arguments == {}:
                 result = self.sandbox_result
             else:
@@ -540,6 +557,12 @@ class _Session:
                 file = arguments["file"]
                 result["data"]["hint"] = (f"Long lines were cut. Call deobfuscate with file {file}, "
                                           f"then read_file {file}#pretty and cite {file}#pretty:line.")
+            elif name == "read_file" and result["ok"] and arguments is not asked:
+                # W10: the model re-sent the same 1-250 read until R2 when it only got "invalid line range".
+                start, end = arguments["start"], arguments["end"]
+                result["data"]["hint"] = (f"read_file returns at most {MAX_LINES} lines per call: showing lines "
+                                          f"{start}-{end} of the requested {start}-{asked['end']}. "
+                                          f"For more, call read_file with start={end + 1}.")
             content = json.dumps(self.blind(name, arguments, result), ensure_ascii=False)
             if name in EXPLORE_TOOLS or name == "sandbox_report":
                 content = blind_text(content, self.names)  # L1: file paths and snippets may name the package

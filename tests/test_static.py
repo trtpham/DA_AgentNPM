@@ -91,6 +91,8 @@ def test_read_tools_bound_content_and_paths(tmp_path):
     assert read_file(str(package), "setup.js", 2, 2)["data"] == {"untrusted": True, "content": "second"}
     assert not read_file(str(package), "../outside", 1, 1)["ok"]
     assert not read_file(str(package), "setup.js", 1, 151)["ok"]
+    # The error says why, so a caller can fix the range (W10: the model repeated 1-250 until R2).
+    assert "150" in read_file(str(package), "setup.js", 1, 151)["error"]
 
 
 def test_long_manifest_keeps_real_script_line(tmp_path):

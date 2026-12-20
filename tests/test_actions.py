@@ -67,6 +67,10 @@ def test_write_policy_records_deny_approve_and_leaves_review_blocked(tmp_path):
         "registry=https://registry.npmjs.org/", "ignore-scripts=true"]
     assert outcome["data"]["rebuild_command"] == ["npm", "rebuild", "@scope/good", "--ignore-scripts=false"]
     assert "evil@1.0.0" in (tmp_path / "npm-agent-report.md").read_text(encoding="utf-8")
+    # W10: Windows PowerShell 5.1 Get-Content reads a BOM-less file as ANSI; the JSON stays BOM-free.
+    assert (tmp_path / "npm-agent-report.md").read_bytes().startswith(b"\xef\xbb\xbf")
+    report = (tmp_path / "npm-agent-report.json").read_bytes()
+    assert not report.startswith(b"\xef\xbb\xbf") and json.loads(report.decode("utf-8"))
 
 
 def test_write_policy_without_auto_approve_and_bad_input(tmp_path):

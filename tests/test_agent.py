@@ -726,3 +726,41 @@ def test_cut_minified_line_tells_the_model_to_use_the_pretty_view():
     assert finals[:3] == [False, False, False] and finals[3] is True
     assert "deobfuscate" in seen[2][-1]["content"]
     assert result.action == "review" and steps == 4
+
+
+def test_model_read_over_150_lines_gets_the_first_150_and_a_hint(tmp_path):
+    """W10 trial (guard esbuild@0.24.0): the model asked install.js 1-250 eight times, got only
+    "invalid line range" each time and ran out of steps (R2). Its read is now cut to 150 lines."""
+    (tmp_path / "package.json").write_text(json.dumps(
+        {"name": "long-install", "version": "1.0.0", "scripts": {"postinstall": "node install.js"}}), encoding="utf-8")
+    (tmp_path / "install.js").write_text("".join(f"console.log({n});\n" for n in range(1, 261)), encoding="utf-8")
+    verdict = {
+        "package": "long-install@1.0.0", "label": "benign", "confidence": 0.9,
+        "description": "Install script only prints numbers to the console",
+        "behaviors": [{"behavior": "Prints a number", "technique": "other", "severity": "low",
+                       "evidence": {"file": "install.js", "lines": "200"},
+                       "analysis": "Line 200 only logs a number.", "impact": "None."}],
+        "action": "approve", "remediation": [],
+    }
+    reads = iter([{"file": "install.js", "start": 1, "end": 250}, {"file": "install.js", "start": 151, "end": 300}])
+    seen = []
+
+    def chat(_model, messages, final=False, **_kwargs):
+        seen.append([dict(item) for item in messages])
+        arguments = None if final else next(reads, None)
+        if arguments:
+            return {"role": "assistant", "tool_calls": [{"function": {"name": "read_file", "arguments": arguments}}]}
+        return {"role": "assistant", "content": json.dumps(verdict)}
+
+    writer = TraceWriter(tmp_path / "reports" / "run-1", "long-install@1.0.0")
+    analyze(str(tmp_path), "fake", chat=chat, trace=writer)
+    first, second = [json.loads(item["content"]) for item in seen[-1] if item.get("tool_name") == "read_file"]
+    assert first["ok"] and first["data"]["content"].splitlines()[-1] == "150| console.log(150);"
+    assert "start=151" in first["data"]["hint"]
+    assert second["ok"] and second["data"]["content"].splitlines()[-1] == "260| console.log(260);"
+    events = [json.loads(line) for line in writer.path.read_text(encoding="utf-8").splitlines()]
+    decision = next(event for event in events if event["type"] == "decision")
+    assert decision["rule"] != "R2"
+    # Line 200 is not in the first 150: the verdict is sent back once, the model reads on, then line 200
+    # counts as seen and exists.
+    assert all(check["exists"] for check in decision["evidence_checks"]) and decision["evidence_checks"]

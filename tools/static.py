@@ -208,7 +208,7 @@ def _safe_file(package: str, file: str) -> Path:
 def read_file(package: str, file: str, start: int = 1, end: int = 150) -> dict:
     try:
         if start < 1 or end < start or end - start + 1 > MAX_LINES:
-            raise ValueError("invalid line range")
+            raise ValueError(f"invalid line range: need 1 <= start <= end, at most {MAX_LINES} lines per call")
         stream = (io.StringIO(_pretty_source(package, file[:-7])) if file.endswith("#pretty")
                   else _safe_file(package, file).open(encoding="utf-8", errors="replace"))
         lines = []
