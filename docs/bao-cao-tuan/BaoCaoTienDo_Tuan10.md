@@ -100,7 +100,7 @@ Chương trình kiểm lại từng dòng mô hình trích: trình xem ghi 6/10 
 | `DEMO_npm-agent_nguoi-dung-moi.mp4` | 6:15 | 7 cảnh theo hướng dẫn, bỏ thời gian chờ, 49 câu phụ đề tiếng Việt; kèm bản không in phụ đề và tệp `.srt` |
 | `DEMO_npm-agent_ban-ac.mp4` | 4:42 | Bản ngắn: đoạn mở đầu, zoom và khoanh vùng chi tiết quan trọng, 47 câu phụ đề, nhạc nền tự tổng hợp bằng mã (không dùng nhạc có bản quyền) |
 
-Đoạn chờ agent và chờ pip được tua nhanh (×4 đến ×12) và có nhãn "tua" trên hình; ở bản ngắn, đoạn gõ lệnh được tua nhẹ (×1,3 đến ×2,5). Không đoạn nào cắt ghép làm đổi kết quả trên màn hình. Video lưu ngoài repo vì dung lượng lớn, nộp cùng bản cuối.
+Đoạn chờ agent và chờ pip được tua nhanh (×4 đến ×12) và có nhãn "tua" trên hình; ở bản ngắn, đoạn gõ lệnh được tua nhẹ (×1,3 đến ×2,5). Không đoạn nào cắt ghép làm đổi kết quả trên màn hình. Video và phụ đề lưu trong repo ở `docs/bao-cao-cuoi/`.
 
 ### 3.5. Quay ca gói độc, câu lừa và sandbox (20/12)
 
@@ -123,7 +123,7 @@ Sandbox (`py -3.14 -m experiments.demo_sandbox`, khoảng 90 giây) chạy 9 gó
 | --- | --- | --- |
 | Báo cáo cuối | `DACN_Nhom12_BaoCao.docx`, `.pdf` | 80 trang; thêm lượt dùng thử vai người dùng mới (mục 4.7) và 2 vấn đề đã sửa sau lượt quay, MSSV ở bìa đã căn thẳng |
 | Slide bảo vệ | `DACN_Nhom12_Slide.pptx`, `.pdf` | 24 slide theo dàn ý, số khớp Chương 4; ghi chú thuyết trình và người trình bày từng slide |
-| Video demo | `DACN_Nhom12_Demo.mp4` (+ `.srt`) | 6:53, 1920×1080, H.264; 9 cảnh; phụ đề tiếng Việt, nhạc nền tự tổng hợp |
+| Video demo | `docs/bao-cao-cuoi/DACN_Nhom12_Demo.mp4` (+ `.srt`) | 6:53, 1920×1080, H.264; 9 cảnh; phụ đề tiếng Việt, nhạc nền tự tổng hợp |
 | Chuẩn bị bảo vệ | `ChuanBi_BaoVe.md` | Phân bổ thời gian, ba điều phải nói rõ, việc cần kiểm trước buổi bảo vệ, 12 câu hỏi dự kiến |
 | Mã nguồn | GitHub `trtpham/DA_AgentNPM` | Có 3 commit sửa lỗi tuần này; 433 test đạt |
 
