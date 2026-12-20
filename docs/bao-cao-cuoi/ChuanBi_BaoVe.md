@@ -46,5 +46,5 @@ Không chạy mã độc trước hội đồng: demo chỉ dùng dự án mẫu
 | Sandbox có tác dụng không? | Chưa bắt thêm gói nào; lượt sandbox không hoàn tất làm giảm số gói lành tự cho phép. Có ích làm bằng chứng hành vi thật. |
 | Sao không chỉ dùng npm audit hay Socket? | Chúng chỉ biết gói đã bị báo cáo (npm audit Recall 0,642 trên test v1). Socket là cận trên vì tra sau khi mẫu công bố. Hướng hợp lý: dùng chúng làm lớp lọc nhanh, agent điều tra phần còn lại. |
 | Video có cắt ghép kết quả không? | Không. Chỉ bỏ thời gian chờ và tua đoạn agent chạy, có nhãn "TUA" trên hình. |
-| Dùng thử thực tế có lỗi gì không? | Lượt dùng thử vai người dùng mới (18–20/12) phát hiện 3 lỗi ở lớp áp dụng quyết định, đã sửa kèm test (432 test đạt); còn 2 vấn đề ghi trong báo cáo (PowerShell 5.1 hiển thị sai chữ Việt, một lần agent hết bước). |
+| Dùng thử thực tế có lỗi gì không? | Lượt dùng thử vai người dùng mới (18–20/12) phát hiện 3 lỗi ở lớp áp dụng quyết định và 2 vấn đề nhỏ (PowerShell 5.1 hiển thị sai chữ Việt, một lần agent hết bước), đều đã sửa kèm test (433 test đạt). Bản sửa lệnh đọc file đổi hành vi agent sau khi chốt số nên số liệu Chương 4 chưa đo lại; đã ghi ở mục 4.7. |
 | Vì sao mặc định không tự cho phép gói nào? | Trên dev, FPR cao và có gói đáng ngờ lọt qua R7; với dự án thật, chi phí một lần cho phép nhầm lớn hơn chi phí người duyệt xem thêm vài gói. |

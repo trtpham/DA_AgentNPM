@@ -6,12 +6,12 @@
 
 ## 1. Tóm tắt tuần
 
-Tuần 10 thử công cụ đúng như một người dùng mới sẽ dùng: tải bản trên GitHub về máy, làm theo README, quét một dự án web và kiểm một gói trước khi cài. Lượt tập (18/12) và lượt quay (20/12) phát hiện 6 vấn đề: 3 lỗi mã đã sửa và có test, 1 vấn đề sửa bằng tài liệu, 2 vấn đề ghi nhận. Đã quay thêm ca gói độc, câu lừa và sandbox trên gói mô phỏng của nhóm, dựng video nộp `DACN_Nhom12_Demo.mp4` (6:53), làm bộ slide bảo vệ 24 slide và tài liệu chuẩn bị bảo vệ; toàn bộ đã đưa lên GitHub. Luật R1–R8, ngưỡng, prompt và các số liệu trong báo cáo cuối không đổi.
+Tuần 10 thử công cụ đúng như một người dùng mới sẽ dùng: tải bản trên GitHub về máy, làm theo README, quét một dự án web và kiểm một gói trước khi cài. Lượt tập (18/12) và lượt quay (20/12) phát hiện 6 vấn đề: 5 vấn đề đã sửa trong mã và có test, 1 vấn đề sửa bằng tài liệu. Đã quay thêm ca gói độc, câu lừa và sandbox trên gói mô phỏng của nhóm, dựng video nộp `DACN_Nhom12_Demo.mp4` (6:53), làm bộ slide bảo vệ 24 slide và tài liệu chuẩn bị bảo vệ; toàn bộ đã đưa lên GitHub. Luật R1–R8, ngưỡng và prompt không đổi. Bản sửa lệnh đọc file đổi hành vi agent sau khi đã chốt số, nên báo cáo cuối ghi rõ số liệu thực nghiệm đo trên mã trước bản sửa này và chưa đo lại.
 
 | Việc | Kết quả | Trạng thái |
 | --- | --- | --- |
 | Hướng dẫn demo vai người dùng mới, tập trọn một lượt | 7 cảnh; tập ngày 18/12 trên bản clone mới từ GitHub | Hoàn thành |
-| Sửa lỗi phát hiện khi tập và khi quay | 3 lỗi mã đã sửa, thêm 4 test; 432 test đạt, 18 bỏ qua | Hoàn thành |
+| Sửa lỗi phát hiện khi tập và khi quay | 5 vấn đề sửa trong mã, thêm 5 test; 433 test đạt, 18 bỏ qua | Hoàn thành |
 | Quay video vai người dùng mới | 7 đoạn quay; quay lại cảnh 4–7 sau khi sửa lỗi | Hoàn thành |
 | Dựng video | Bản đầy đủ 6:15 có phụ đề; bản ngắn 4:42 có phụ đề và nhạc nền | Hoàn thành |
 | Quay ca gói độc, câu lừa và sandbox | Dự án khó: chặn 3/3 gói độc (R6), gói lành chờ người xem (R8); sandbox 9 gói thử đúng thiết kế | Hoàn thành |
@@ -45,6 +45,7 @@ Lượt tập chạy trên bản clone mới, không dùng lại kết quả cũ
 | `npm-agent scan` | Tầng 0 cho qua 254 gói; agent điều tra 4: bcrypt (R8), esbuild (R7_flow), fsevents và sharp (R7_review); cả 4 chờ người xem | 235 giây |
 | `npm-agent guard bufferutil@4.0.8 --review` | Lành 0,95, bằng chứng 3/3; R7 đề xuất duyệt, người duyệt xác nhận | 22 giây |
 | `npm-agent guard esbuild@0.24.0 --review` | Mô hình 8 lần đọc file quá 150 dòng, hết bước (R2) | 111 giây |
+| `guard esbuild@0.24.0`, chạy lại sau khi sửa (20/12) | Mô hình vẫn xin dòng 1–250, nhận 150 dòng đầu kèm gợi ý rồi đọc tiếp; R7_risk, chờ người xem | 39 giây |
 
 ### 3.2. Lỗi phát hiện khi tập và khi quay
 
@@ -54,10 +55,12 @@ Lượt tập chạy trên bản clone mới, không dùng lại kết quả cũ
 | `pip install` đặt lệnh `npm-agent` ở thư mục chưa có trong PATH | Tập 18/12 | Gõ lệnh thì Windows không nhận | README thêm cách thêm PATH và cách chạy `py -3.14 -m experiments.cli` | Đã sửa tài liệu |
 | `guard` ghi bộ đệm vào `reports/scan-cache` tính theo thư mục đang đứng | Quay 20/12 | Tạo thư mục `reports/` ngay trong dự án người dùng | `experiments/npm_guard.py` đặt bộ đệm cạnh thư mục `reports` của công cụ, giống `scan`; thêm 1 test | Đã sửa (`bd026b4`) |
 | Tab "Cổng cài đặt" của trình xem trống với lượt `scan` và `guard` | Quay 20/12 | Không xem được quyết định trong trình xem | Sau khi ghi quyết định, `scan_project` và `npm_guard` chép `npm-agent-report.json/.md` vào thư mục lượt chạy; thêm 2 test | Đã sửa (`bd026b4`) |
-| PowerShell 5.1 đọc `npm-agent-report.md` bằng `Get-Content` ra chữ Việt lỗi mã | Quay 20/12 | Báo cáo hiện ký tự lạ | Dùng `Get-Content -Encoding utf8` | Chưa sửa mã |
-| `guard esbuild@0.24.0`: mô hình lặp đọc file quá 150 dòng rồi hết bước (R2) | Tập 18/12 | Gói không có kết luận, chờ người xem | Chưa sửa: đổi thông báo lỗi của công cụ đọc file sẽ đổi hành vi agent sau khi đã chốt số | Ghi nhận |
+| PowerShell 5.1 đọc `npm-agent-report.md` bằng `Get-Content` ra chữ Việt lỗi mã | Quay 20/12 | Báo cáo hiện ký tự lạ | `tools/actions.py` ghi `npm-agent-report.md` kèm BOM UTF-8; tệp JSON giữ nguyên vì BOM làm hỏng trình đọc JSON; thêm kiểm tra trong test | Đã sửa (`8078d65`) |
+| `guard esbuild@0.24.0`: mô hình lặp đọc file quá 150 dòng rồi hết bước (R2) | Tập 18/12 | Gói không có kết luận, chờ người xem | Lệnh đọc quá 150 dòng của mô hình được trả 150 dòng đầu kèm gợi ý đọc tiếp (`agent/run.py`); bước kiểm bằng chứng của chương trình giữ nguyên; thông báo lỗi của `read_file` nêu rõ giới hạn; thêm 1 test | Đã sửa (`8078d65`) |
 
 Kiểm thử sau khi sửa: `py -3.14 -m pytest -q` cho 432 đạt, 18 bỏ qua. 3 test mới của `bd026b4` thất bại trên mã cũ và đạt sau khi sửa. Hai bản sửa chỉ chạm đường sản phẩm (`npm-agent scan`/`guard`); lõi agent và số liệu thực nghiệm không đổi.
+
+Sau đó sửa nốt 2 vấn đề còn lại (`8078d65`): 433 đạt, 18 bỏ qua; các kiểm tra mới thất bại trên mã cũ và đạt sau khi sửa. Trên Windows PowerShell 5.1, `Get-Content` không chỉ định mã đọc đúng chữ Việt của báo cáo mới, còn tệp không BOM vẫn đọc sai. Bản sửa lệnh đọc file chạm lõi agent sau khi đã chốt số: luật, ngưỡng và prompt không đổi, nhưng số liệu Chương 4 của báo cáo cuối đo trên mã trước đó và chưa đo lại; báo cáo cuối đã ghi rõ điều này (mục 4.7 và phần hạn chế).
 
 ### 3.3. Quay video vai người dùng mới (20/12)
 
@@ -118,19 +121,19 @@ Sandbox (`py -3.14 -m experiments.demo_sandbox`, khoảng 90 giây) chạy 9 gó
 
 | Sản phẩm | Tệp | Ghi chú |
 | --- | --- | --- |
-| Báo cáo cuối | `DACN_Nhom12_BaoCao.docx`, `.pdf` | 80 trang; thêm lượt dùng thử vai người dùng mới (mục 4.7), MSSV ở bìa đã căn thẳng |
+| Báo cáo cuối | `DACN_Nhom12_BaoCao.docx`, `.pdf` | 80 trang; thêm lượt dùng thử vai người dùng mới (mục 4.7) và 2 vấn đề đã sửa sau lượt quay, MSSV ở bìa đã căn thẳng |
 | Slide bảo vệ | `DACN_Nhom12_Slide.pptx`, `.pdf` | 24 slide theo dàn ý, số khớp Chương 4; ghi chú thuyết trình và người trình bày từng slide |
 | Video demo | `DACN_Nhom12_Demo.mp4` (+ `.srt`) | 6:53, 1920×1080, H.264; 9 cảnh; phụ đề tiếng Việt, nhạc nền tự tổng hợp |
 | Chuẩn bị bảo vệ | `ChuanBi_BaoVe.md` | Phân bổ thời gian, ba điều phải nói rõ, việc cần kiểm trước buổi bảo vệ, 12 câu hỏi dự kiến |
-| Mã nguồn | GitHub `trtpham/DA_AgentNPM` | Có 2 bản sửa lỗi tuần này; 432 test đạt |
+| Mã nguồn | GitHub `trtpham/DA_AgentNPM` | Có 3 commit sửa lỗi tuần này; 433 test đạt |
 
 ## 4. Vướng mắc và cách xử lý
 
 | Vướng mắc | Mức độ | Cách xử lý / trạng thái |
 | --- | --- | --- |
 | Kết luận của mô hình khác nhau giữa các lần chạy (esbuild: R7_flow ở lượt tập, R7_risk ở lượt quay) | Nhẹ | Cả hai lần đều chuyển người xem; đã ghi trong phần hạn chế của báo cáo cuối; phụ đề đọc theo màn hình |
-| PowerShell 5.1 đọc sai mã chữ Việt của báo cáo | Nhẹ | Dùng `Get-Content -Encoding utf8`; có thể ghi báo cáo kèm BOM |
-| `guard esbuild@0.24.0` hết bước (R2) | Nhẹ | Ghi nhận; không đổi hành vi agent sau khi đã chốt số |
+| PowerShell 5.1 đọc sai mã chữ Việt của báo cáo | Nhẹ | Đã sửa: ghi báo cáo kèm BOM UTF-8 (`8078d65`) |
+| `guard esbuild@0.24.0` hết bước (R2) | Nhẹ | Đã sửa (`8078d65`); số liệu Chương 4 chưa đo lại với bản sửa, đã ghi trong báo cáo cuối |
 
 ## 5. Kế hoạch tuần tiếp theo
 
