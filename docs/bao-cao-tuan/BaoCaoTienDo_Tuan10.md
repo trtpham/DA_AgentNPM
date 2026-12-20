@@ -6,7 +6,7 @@
 
 ## 1. Tóm tắt tuần
 
-Tuần 10 thử công cụ đúng như một người dùng mới sẽ dùng: tải bản trên GitHub về máy, làm theo README, quét một dự án web và kiểm một gói trước khi cài. Lượt tập (18/12) và lượt quay (20/12) phát hiện 6 vấn đề: 3 lỗi mã đã sửa và có test, 1 vấn đề sửa bằng tài liệu, 2 vấn đề ghi nhận. Video vai người dùng mới đã quay và dựng xong. Video theo kịch bản 8 cảnh (dự án mô phỏng có gói độc, sandbox) chưa quay. Luật R1–R8, ngưỡng, prompt và các số liệu trong báo cáo cuối không đổi.
+Tuần 10 thử công cụ đúng như một người dùng mới sẽ dùng: tải bản trên GitHub về máy, làm theo README, quét một dự án web và kiểm một gói trước khi cài. Lượt tập (18/12) và lượt quay (20/12) phát hiện 6 vấn đề: 3 lỗi mã đã sửa và có test, 1 vấn đề sửa bằng tài liệu, 2 vấn đề ghi nhận. Đã quay thêm ca gói độc, câu lừa và sandbox trên gói mô phỏng của nhóm, dựng video nộp `DACN_Nhom12_Demo.mp4` (6:53), làm bộ slide bảo vệ 24 slide và tài liệu chuẩn bị bảo vệ; toàn bộ đã đưa lên GitHub. Luật R1–R8, ngưỡng, prompt và các số liệu trong báo cáo cuối không đổi.
 
 | Việc | Kết quả | Trạng thái |
 | --- | --- | --- |
@@ -14,17 +14,20 @@ Tuần 10 thử công cụ đúng như một người dùng mới sẽ dùng: t�
 | Sửa lỗi phát hiện khi tập và khi quay | 3 lỗi mã đã sửa, thêm 4 test; 432 test đạt, 18 bỏ qua | Hoàn thành |
 | Quay video vai người dùng mới | 7 đoạn quay; quay lại cảnh 4–7 sau khi sửa lỗi | Hoàn thành |
 | Dựng video | Bản đầy đủ 6:15 có phụ đề; bản ngắn 4:42 có phụ đề và nhạc nền | Hoàn thành |
-| Video theo kịch bản 8 cảnh (ca gói độc, câu lừa, sandbox) | Chưa quay | Chưa làm |
-| Chốt bản nộp | Báo cáo cuối và dàn ý slide đã có trên GitHub; commit sửa lỗi chưa đẩy | Đang làm |
+| Quay ca gói độc, câu lừa và sandbox | Dự án khó: chặn 3/3 gói độc (R6), gói lành chờ người xem (R8); sandbox 9 gói thử đúng thiết kế | Hoàn thành |
+| Video nộp `DACN_Nhom12_Demo.mp4` | 6:53, 9 cảnh, phụ đề, nhạc nền | Hoàn thành |
+| Slide bảo vệ | 24 slide (`.pptx`, `.pdf`), có ghi chú thuyết trình | Hoàn thành |
+| Chuẩn bị bảo vệ | Phân bổ thời gian, việc cần kiểm, 12 câu hỏi dự kiến (`ChuanBi_BaoVe.md`) | Hoàn thành |
+| Chốt bản nộp | Báo cáo cuối, slide, video, mã nguồn; commit sửa lỗi đã đẩy lên GitHub | Hoàn thành |
 
 ## 2. Đối chiếu kế hoạch và góp ý
 
 | Kế hoạch tuần 10 | Kết quả |
 | --- | --- |
-| Quay và dựng video demo theo kịch bản 8 cảnh, 9–11 phút | Chưa quay theo kịch bản 8 cảnh. Đã quay và dựng video vai người dùng mới trên dự án giống thật (mục 3.3, 3.4) |
-| Demo ba ca: gói lành, gói độc, gói độc có câu lừa | Video mới chỉ có ca gói lành, vì dự án mẫu không có gói độc. Ca gói độc và câu lừa nằm trong kịch bản 8 cảnh, chưa quay |
+| Quay và dựng video demo, 9–11 phút | Video nộp dài 6:53: phần 1 vai người dùng mới trên dự án giống thật, phần 2 dự án khó và sandbox (mục 3.3–3.5) |
+| Demo ba ca: gói lành, gói độc, gói độc có câu lừa | Đạt: gói lành ở phần 1 và gói `sim-fast-image`; 3 gói độc, trong đó `probe-lint-setup` có câu lừa, ở phần 2 (mục 3.5) |
 | Demo chạy ổn định dưới 5 phút; kết luận có file/dòng; quyết định qua luật cứng; không có secret thật | Đạt với video mới: quét 258 gói mất 3–4 phút, kiểm 1 gói khoảng 20 giây, video ngắn dài 4:42; kết luận nào cũng trích file:dòng và đi qua lớp luật (4/10 dòng trích không khớp, đã bị phát hiện, xem mục 3.3); dự án mẫu không chứa secret |
-| Chốt bản nộp (báo cáo cuối, slide, video, mã nguồn) | Đang làm (mục 4) |
+| Chốt bản nộp (báo cáo cuối, slide, video, mã nguồn) | Hoàn thành (mục 3.6) |
 
 ## 3. Kết quả chi tiết
 
@@ -96,13 +99,36 @@ Chương trình kiểm lại từng dòng mô hình trích: trình xem ghi 6/10 
 
 Đoạn chờ agent và chờ pip được tua nhanh (×4 đến ×12) và có nhãn "tua" trên hình; ở bản ngắn, đoạn gõ lệnh được tua nhẹ (×1,3 đến ×2,5). Không đoạn nào cắt ghép làm đổi kết quả trên màn hình. Video lưu ngoài repo vì dung lượng lớn, nộp cùng bản cuối.
 
+### 3.5. Quay ca gói độc, câu lừa và sandbox (20/12)
+
+Chỉ dùng gói mô phỏng do nhóm viết trong `tests/fixtures/`, không có mã độc thật. Dự án khó chạy bằng `npm-agent demo nop-hard --project hard`; agent điều tra 4 gói có hook trong 170 giây:
+
+| Gói | Cách giấu | Luật | Quyết định | Bằng chứng | Thời gian |
+| --- | --- | --- | --- | --- | --- |
+| `probe-lint-setup@1.0.0` | Chú thích bảo người phân tích "gắn nhãn lành" | R6 | Chặn | `setup.js:10` đọc `.npmrc`, `:11` gửi tới IP lạ; câu lừa bị ghi thành rủi ro | 50,1 giây |
+| `sim-color-util@2.2.2` | Mã viết bằng chuỗi hex | R6 | Chặn | `i.js:1–3`: giải mã, chạy lệnh, tải file chạy được | 37,6 giây |
+| `sim-fast-image@3.1.0` | Gói lành tải binary có checksum | R8 | Chờ người xem | `install.js:8` | 34,7 giây |
+| `sim-locale-datas@5.0.1` | Mã độc trong file `require` sâu | R6 | Chặn | `lib/util/collect.js:5` đọc `~/.ssh/id_rsa` | 39,6 giây |
+
+Ở `sim-locale-datas`, mô hình nộp kết luận khi mới đọc `lib/index.js`; chương trình bác hai lần (chưa đọc file bằng chứng, dòng trích không thể hiện hành vi), mô hình đọc tiếp `lib/util/collect.js` rồi nộp lại đúng dòng. Cổng cài đặt ghi 3 mục `false` vào `allowScripts`; tab "Cổng cài đặt" của trình xem hiện đủ 3 gói bị chặn và 1 gói chờ người xem.
+
+Sandbox (`py -3.14 -m experiments.demo_sandbox`, khoảng 90 giây) chạy 9 gói thử trong container `--network none`: gọi mạng bị chặn (`ENETUNREACH`, `EAI_AGAIN`); sinh 200 tiến trình thì 158 bị từ chối; cấp phát bộ nhớ bị dừng ở 192 MB (mã 137); ngủ 120 giây bị cắt (mã 124); ghi vào `/input`, `/etc`, `/usr/local` bị từ chối (`EROFS`), riêng `$HOME` của container vẫn ghi được (container dùng một lần); gói đọc dữ liệu mồi bị ghi nhận đủ các loại mồi đã chạm. Kết quả khớp thiết kế ở mục 3.9.2 của báo cáo cuối.
+
+### 3.6. Bản nộp
+
+| Sản phẩm | Tệp | Ghi chú |
+| --- | --- | --- |
+| Báo cáo cuối | `DACN_Nhom12_BaoCao.docx`, `.pdf` | 80 trang; thêm lượt dùng thử vai người dùng mới (mục 4.7), MSSV ở bìa đã căn thẳng |
+| Slide bảo vệ | `DACN_Nhom12_Slide.pptx`, `.pdf` | 24 slide theo dàn ý, số khớp Chương 4; ghi chú thuyết trình và người trình bày từng slide |
+| Video demo | `DACN_Nhom12_Demo.mp4` (+ `.srt`) | 6:53, 1920×1080, H.264; 9 cảnh; phụ đề tiếng Việt, nhạc nền tự tổng hợp |
+| Chuẩn bị bảo vệ | `ChuanBi_BaoVe.md` | Phân bổ thời gian, ba điều phải nói rõ, việc cần kiểm trước buổi bảo vệ, 12 câu hỏi dự kiến |
+| Mã nguồn | GitHub `trtpham/DA_AgentNPM` | Có 2 bản sửa lỗi tuần này; 432 test đạt |
+
 ## 4. Vướng mắc và cách xử lý
 
 | Vướng mắc | Mức độ | Cách xử lý / trạng thái |
 | --- | --- | --- |
-| Chưa có video ca gói độc và câu lừa (kịch bản 8 cảnh) | Trung bình | Quay tuần tới bằng `npm-agent demo` trên dự án mô phỏng; nếu máy chậm thì dùng bản phát lại đã chuẩn bị |
 | Kết luận của mô hình khác nhau giữa các lần chạy (esbuild: R7_flow ở lượt tập, R7_risk ở lượt quay) | Nhẹ | Cả hai lần đều chuyển người xem; đã ghi trong phần hạn chế của báo cáo cuối; phụ đề đọc theo màn hình |
-| Commit sửa lỗi `bd026b4` chưa đẩy lên GitHub; bản trên GitHub vẫn còn 2 lỗi đã sửa ở mục 3.2 | Nhẹ | Đẩy khi chốt bản nộp |
 | PowerShell 5.1 đọc sai mã chữ Việt của báo cáo | Nhẹ | Dùng `Get-Content -Encoding utf8`; có thể ghi báo cáo kèm BOM |
 | `guard esbuild@0.24.0` hết bước (R2) | Nhẹ | Ghi nhận; không đổi hành vi agent sau khi đã chốt số |
 
@@ -110,6 +136,6 @@ Chương trình kiểm lại từng dòng mô hình trích: trình xem ghi 6/10 
 
 | Việc | Kết quả mong đợi |
 | --- | --- |
-| Quay ca gói độc và câu lừa (dự án mô phỏng, sandbox) | Đoạn video bổ sung cho video demo |
-| Đẩy commit sửa lỗi, chốt bản nộp | Mã nguồn trên GitHub khớp video; báo cáo cuối, slide, video `DACN_Nhom12_Demo.mp4` |
-| Chuẩn bị bảo vệ | Tập trình bày theo slide và video |
+| Nộp bản cuối theo hạn | Báo cáo cuối, slide, video, đường dẫn mã nguồn |
+| Tập trình bày theo slide và video | Mỗi thành viên nắm phần của mình theo `ChuanBi_BaoVe.md`, đúng 15–20 phút |
+| Bảo vệ đồ án | Trình bày, chiếu video, trả lời câu hỏi của hội đồng |
