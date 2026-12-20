@@ -29,7 +29,7 @@ Mỗi tuần có **một** nhật ký (`nhat-ky-tuan/tuan-XX.md`) và **một** 
 | 07 | Hiệu chỉnh trên tập phát triển | [tuan-07.md](nhat-ky-tuan/tuan-07.md) | [BaoCaoTienDo_Tuan07.md](bao-cao-tuan/BaoCaoTienDo_Tuan07.md) |
 | 08 | Đánh giá trên tập kiểm tra | [tuan-08.md](nhat-ky-tuan/tuan-08.md) | [BaoCaoTienDo_Tuan08.md](bao-cao-tuan/BaoCaoTienDo_Tuan08.md) |
 | 09 | Viết báo cáo và phân tích lỗi | [tuan-09.md](nhat-ky-tuan/tuan-09.md) | [BaoCaoTienDo_Tuan09.md](bao-cao-tuan/BaoCaoTienDo_Tuan09.md) |
-| 10 | Demo và bàn giao | [tuan-10.md](nhat-ky-tuan/tuan-10.md) | — |
+| 10 | Demo và bàn giao | [tuan-10.md](nhat-ky-tuan/tuan-10.md) | [BaoCaoTienDo_Tuan10.md](bao-cao-tuan/BaoCaoTienDo_Tuan10.md) |
 
 ## Ảnh và dữ liệu chạy
 

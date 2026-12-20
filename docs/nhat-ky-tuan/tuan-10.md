@@ -13,4 +13,6 @@ Demo chạy ổn định dưới 5 phút; kết luận có file/dòng bằng ch�
 ## Nhật ký
 
 - Đã làm: kịch bản và hướng dẫn quay video demo (dự án giống thật, dự án khó, người duyệt, cổng cài đặt, sandbox).
-- Còn lại: quay và dựng video, nộp bản cuối.
+- 18/12: viết hướng dẫn demo vai người dùng mới và tập trọn một lượt trên bản clone mới (dự án mẫu 258 gói). Sửa lỗi đường dẫn cấu hình khi chạy `npm-agent` ngoài thư mục repo (`eda3070`); README thêm cách xử lý PATH.
+- 20/12: quay video vai người dùng mới. Sửa 2 lỗi phát hiện khi quay: `guard` ghi bộ đệm vào dự án người dùng, tab "Cổng cài đặt" trống với lượt `scan`/`guard` (`bd026b4`); 432 test đạt. Dựng 2 bản: 6:15 có phụ đề, 4:42 có phụ đề và nhạc nền. Chi tiết: [BaoCaoTienDo_Tuan10.md](../bao-cao-tuan/BaoCaoTienDo_Tuan10.md).
+- Còn lại: quay ca gói độc và câu lừa (dự án mô phỏng, sandbox), đẩy commit sửa lỗi, nộp bản cuối.
