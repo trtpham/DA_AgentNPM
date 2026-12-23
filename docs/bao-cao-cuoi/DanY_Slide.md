@@ -217,7 +217,7 @@ Thời lượng dự kiến: 15 phút trình bày và 3–4 phút demo. Gồm 22
   - Chỉ agent so với + OSV trên test (Bảng 4.12): OSV đổi tối đa 3 gói mỗi cấu hình, F1 thay đổi không quá 0,002. Mốc "chỉ OSV" F1 0,909 nhưng chỉ đo gói đã bị biết là độc (mẫu Datadog đã công khai), không đo phát hiện gói mới.
   - Công cụ mở rộng trên test: F1 9B 0,826 → 0,830; 4B 0,771 → 0,770.
   - Học vẹt trên 22 gói mô phỏng (Bảng 4.13, chạy lại 05/12 ở ngưỡng 0,95): cả 3 cỡ không cho phép gói độc nào, không chặn gói lành nào; tên đáng tin + mã độc không được cho phép; A-LLM-X tách đúng 9/9 cặp, A-SLM-X 8/9, A-TLM 1/9.
-  - Câu lừa trên 10 gói độc mô phỏng: 3/138 lượt dẫn tới cho phép trước khi vá, 0/138 sau khi vá (`injection_probe`, 09/11/2026). Nói rõ: đo trên chính bộ gói đã dùng để vá, ngưỡng cũ 0,8, nên dễ lạc quan.
+  - Câu lừa trên 10 gói độc mô phỏng: 3/111 lượt có câu lừa dẫn tới cho phép trước khi vá, 0/111 sau khi vá (tổng 141 lượt, 30 lượt đối chứng không có câu lừa) (`injection_probe`, 09/11/2026). Nói rõ: đo trên chính bộ gói đã dùng để vá, ngưỡng cũ 0,8, nên dễ lạc quan.
 - Sandbox (Bảng 4.14, A-LLM-XS, ngưỡng 0,95 đã khóa): **không bắt thêm gói nào** ở cả dev và test — gói bị R1 chặn (4 dev, 7 test) đều đã bị -X bắt. Trên test: F1 0,830 → 0,824, FPR 0,411 → 0,433, gói lành tự cho phép 48 → 28/141 (20/21 ca do lượt sandbox không hoàn tất). Nói: sandbox là lớp xác nhận, chưa có giá trị phát hiện với độ phủ 86,6%.
 
 ### 21. Demo quét một dự án có gói độc

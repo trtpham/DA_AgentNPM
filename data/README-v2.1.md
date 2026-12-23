@@ -35,7 +35,7 @@ Trong `labels-v2`, 501/781 gói lành thuộc nhóm B: lúc kiểm tĩnh có d�
 - 1 gói ghi file khởi động shell khi cài;
 - 3 gói tự ghi cấu hình hoặc chỉ dẫn cho trợ lý AI khi cài mà không hỏi người dùng.
 
-Như vậy có **10 trên 141 gói** (7,1%) được rà kỹ (không bị bỏ) là gán nhầm "lành". Đây là lý do labels-v2 không dùng được cho đánh giá nếu chưa rà.
+Như vậy có **9 trên 141 gói** (6,4%) được rà kỹ (không bị bỏ) là gán nhầm "lành". Đây là lý do labels-v2 không dùng được cho đánh giá nếu chưa rà.
 
 ## Thống kê labels-v2.1 (1298 dòng)
 

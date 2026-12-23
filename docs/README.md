@@ -5,7 +5,7 @@
 | [`nhat-ky-tuan/`](nhat-ky-tuan/) | Nhật ký kỹ thuật từng tuần: việc đã làm, lệnh kiểm chứng, PASS/FAIL |
 | [`bao-cao-tuan/`](bao-cao-tuan/) | Báo cáo tiến độ cho giảng viên, hướng dẫn demo |
 | [`hinh-anh/`](hinh-anh/) | Ảnh kết quả thật dùng trong báo cáo |
-| [`bao-cao-cuoi/`](bao-cao-cuoi/) | Báo cáo cuối (PDF) và dàn ý slide bảo vệ |
+| [`bao-cao-cuoi/`](bao-cao-cuoi/) | Báo cáo cuối (PDF), slide, video demo, kịch bản và hướng dẫn demo khi bảo vệ |
 | [`danh-gia/`](danh-gia/) | Đo chính sách hướng sản phẩm trên dev, thử cổng cài đặt trên npm 12 |
 | [`ci/`](ci/) | Mẫu GitHub Actions cho `npm-agent` |
 | `lms/` | Bản LMS docx/pdf nộp trường, chỉ trên máy (Git ignore) |
