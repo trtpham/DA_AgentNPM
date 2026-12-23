@@ -95,7 +95,7 @@ Nguồn: `reports/dev-v1-summary`, `reports/guarddog-dev-v1`.
 
 - **Cách làm:** quét ngưỡng 0,50–0,95 trên dev theo luật ghi trước: (1) 0 gói độc được cho phép; (2) F1 cao nhất; (3) hòa thì lấy ngưỡng cao hơn.
 - **Kết quả:** F1 **không đổi** trên cả dải 0,50–0,95, vì nhãn cuối chủ yếu do luật R3, R7, R8 quyết định.
-- **Quyết định:** khóa **0,95** cho A-LLM, A-LLM-X, A-SLM, A-SLM-X, A-TLM (commit `8398f4c`). A-TLM-X cho phép 1 gói độc ở mọi ngưỡng nên bị loại.
+- **Quyết định:** khóa **0,95** cho A-LLM, A-LLM-X, A-SLM, A-SLM-X, A-TLM (commit `5ca6ebe`). A-TLM-X cho phép 1 gói độc ở mọi ngưỡng nên bị loại.
 
 ### 3.5. Tập kiểm tra (test, 300 gói, 22/11)
 
@@ -197,7 +197,7 @@ Nhóm chưa có ảnh chụp buổi báo cáo tuần 6. Hình 7 là ảnh chụp
 ### 3.9. An toàn khi chạy lô
 
 - 20/11: Windows Defender cách ly 1 file kết quả vì phần kết luận trích lại mã độc dạng chữ.
-- Sửa: mọi chữ trong kết quả được mã hóa base64 ngay trong container trước khi lưu về máy (commit `8ccca9c`, `5d2b7c6`).
+- Sửa: mọi chữ trong kết quả được mã hóa base64 ngay trong container trước khi lưu về máy (commit `7814ea7`, `fee6dd5`).
 - Từ 21/11 đến hết lượt test 22/11: **0 file bị chặn**. Không thêm ngoại lệ Defender.
 
 ## 4. Vướng mắc và cách xử lý

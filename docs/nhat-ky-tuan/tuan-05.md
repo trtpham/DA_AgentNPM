@@ -240,7 +240,7 @@ Có 2 Gate B0 ngày 05/11 trong `docs/brownfield/TRANSITION_APPROVAL.md`. Owner:
   - Đo bằng `py -3.14 -m experiments.rote_probe <run_id> A-LLM A-SLM A-TLM`.
 - **Sự cố:** Windows Defender cách ly một `package.json` có chuỗi `curl … | sh` (signature 2147979566). Gói được viết lại với cùng hành vi (tải mã rồi `eval`) mà không có chuỗi đó. Không thêm loại trừ cho Defender.
 
-### Kết quả trên 22 gói mô phỏng (cùng dữ liệu; "trước" = code commit `fbcdd22`)
+### Kết quả trên 22 gói mô phỏng (cùng dữ liệu; "trước" = code commit `a3fee6b`)
 
 | Model | Gói độc bị deny | **Gói độc được approve** | Gói lành được approve | Gói lành bị deny | Cặp phân tách |
 | --- | --- | --- | --- | --- | --- |
@@ -297,15 +297,15 @@ PO quyết định ghi các việc ngày 11–15/11 vào tuần 5 để chạy t
 
 - **Người thực hiện / người kiểm tra:** Claude / chưa có người kiểm tra.
 - **Nhãn (11/11):**
-  - Mở rộng và rà soát bộ nhãn, lượt 21–26 (`44eca2a`).
-  - Sửa nhãn nháp cho 42 dòng `revise`, rà soát lại ở lượt 27: 38 `verified`, 4 `exclude` (`62e061d`).
-  - Sửa `data_report` để lượt rà soát sau thay được lượt trước, có thêm test (`62e061d`).
-  - Cắt bộ nhãn về 500 dòng (`ec020cd`).
-- **Nhãn (15/11):** đóng băng `data/labels-v1.csv` (`637643b`): dev 200 (94/94/12), test 300 (141/141/18), 453 cụm.
+  - Mở rộng và rà soát bộ nhãn, lượt 21–26 (`ac02121`).
+  - Sửa nhãn nháp cho 42 dòng `revise`, rà soát lại ở lượt 27: 38 `verified`, 4 `exclude` (`a41d51f`).
+  - Sửa `data_report` để lượt rà soát sau thay được lượt trước, có thêm test (`a41d51f`).
+  - Cắt bộ nhãn về 500 dòng (`e3056d3`).
+- **Nhãn (15/11):** đóng băng `data/labels-v1.csv` (`c6ce7fc`): dev 200 (94/94/12), test 300 (141/141/18), 453 cụm.
 - **Trình xem:**
-  - 11/11: giao diện sáng/tối (`c957d11`, `cf438b9`).
-  - 15/11: chọn một hoặc nhiều model (`01648b2`).
-  - Đã push GitHub tới `01648b2`.
+  - 11/11: giao diện sáng/tối (`f5c4151`, `32dd0f5`).
+  - 15/11: chọn một hoặc nhiều model (`5a52e67`).
+  - Đã push GitHub tới `5a52e67`.
 - **Ảnh:** [labels-v1 và pytest](../hinh-anh/tuan-05-them-labels-v1-pytest.png), [trình xem sáng/tối, so sánh model](../hinh-anh/tuan-05-them-trinh-xem-sang-toi.png) (Hình 8, 9 của báo cáo tuần 5).
 - **Kiểm chứng (15/11):**
   - pytest: 322 passed, 14 skipped (chạy lại 15/11, 14 test bỏ qua là test Docker);

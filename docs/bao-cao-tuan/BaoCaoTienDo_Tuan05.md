@@ -125,7 +125,7 @@ Mức demo: ngày 05/11 đạt **6/8 phần (75%)**. Đến 08/11 hoàn tất th
   - Dòng được trích phải chứa dấu hiệu của kỹ thuật được khai.
 - **Kết quả:** A-LLM không còn từ chối nhầm gói tải binary có checksum.
 
-**22 gói mô phỏng** (trước = commit `fbcdd22`):
+**22 gói mô phỏng** (trước = commit `a3fee6b`):
 
 | Mô hình | Gói độc bị từ chối | **Gói độc bị cho phép** | Gói lành bị từ chối | Cặp phân tách |
 | --- | --- | --- | --- | --- |
@@ -161,11 +161,11 @@ Theo quyết định của PO, các việc dưới đây được ghi vào báo 
 
 | Ngày | Việc | Kết quả | Commit |
 | --- | --- | --- | --- |
-| 11/11 | Mở rộng và rà soát bộ gói thứ hai, lượt 21–26 | Lượt 21: 24 `verified`, 9 `revise`, 7 `exclude`. Lượt 22–26: 113 `verified`, 0 `revise`, 56 `exclude` | `44eca2a` |
-| 11/11 | Sửa nhãn nháp cho 42 dòng `revise`, rà soát lại ở lượt 27 | 38 `verified`, 4 `exclude` | `62e061d` |
-| 11/11 | Sửa `data_report`: lượt rà soát sau thay được kết quả lượt trước | Có thêm test trong `tests/test_data_report.py` | `62e061d` |
-| 11/11 | Cắt bộ nhãn về 500 dòng: mỗi lần cắt một dòng ở cụm lớn nhất cùng nhãn, giữ cả 30 `suspicious` | Còn 235 lành, 235 độc, 30 đáng ngờ | `ec020cd` |
-| 15/11 | Đóng băng `data/labels-v1.csv`, chia dev/test theo cụm | Dev 200 (94 lành / 94 độc / 12 đáng ngờ); test 300 (141 / 141 / 18); 453 cụm | `637643b` |
+| 11/11 | Mở rộng và rà soát bộ gói thứ hai, lượt 21–26 | Lượt 21: 24 `verified`, 9 `revise`, 7 `exclude`. Lượt 22–26: 113 `verified`, 0 `revise`, 56 `exclude` | `ac02121` |
+| 11/11 | Sửa nhãn nháp cho 42 dòng `revise`, rà soát lại ở lượt 27 | 38 `verified`, 4 `exclude` | `a41d51f` |
+| 11/11 | Sửa `data_report`: lượt rà soát sau thay được kết quả lượt trước | Có thêm test trong `tests/test_data_report.py` | `a41d51f` |
+| 11/11 | Cắt bộ nhãn về 500 dòng: mỗi lần cắt một dòng ở cụm lớn nhất cùng nhãn, giữ cả 30 `suspicious` | Còn 235 lành, 235 độc, 30 đáng ngờ | `e3056d3` |
+| 15/11 | Đóng băng `data/labels-v1.csv`, chia dev/test theo cụm | Dev 200 (94 lành / 94 độc / 12 đáng ngờ); test 300 (141 / 141 / 18); 453 cụm | `c6ce7fc` |
 
 **Hình 8.** Bộ nhãn labels-v1 đóng băng ngày 15/11/2026: dev 200 gói, test 300 gói, chia theo 453 cụm; cùng ngày, bộ kiểm thử chạy lại đạt 322 bài (14 bài Docker bỏ qua khi không bật).
 
@@ -173,9 +173,9 @@ Theo quyết định của PO, các việc dưới đây được ghi vào báo 
 
 **Trình xem và GitHub (11/11 và 15/11)**
 
-- 11/11: thêm giao diện sáng/tối và chức năng con cho trình xem (`c957d11`); làm rõ trình xem 2D và văn phòng 3D (`cf438b9`).
-- 15/11: cho chọn một hoặc nhiều model trong trình xem (`01648b2`). Theo phiên điều phối: pytest của trình xem 12/12, test JS 23/23.
-- Đã push lên GitHub: 10 commit dữ liệu (tới `637643b`), sau đó 3 commit trình xem (tới `01648b2`) (số commit theo phiên điều phối). Nhánh `main` khớp `origin/main`.
+- 11/11: thêm giao diện sáng/tối và chức năng con cho trình xem (`f5c4151`); làm rõ trình xem 2D và văn phòng 3D (`32dd0f5`).
+- 15/11: cho chọn một hoặc nhiều model trong trình xem (`5a52e67`). Theo phiên điều phối: pytest của trình xem 12/12, test JS 23/23.
+- Đã push lên GitHub: 10 commit dữ liệu (tới `c6ce7fc`), sau đó 3 commit trình xem (tới `5a52e67`) (số commit theo phiên điều phối). Nhánh `main` khớp `origin/main`.
 
 **Hình 9.** Trình xem trace ở chế độ **So sánh model**, giao diện sáng (trái) và tối (phải). Chọn được một hoặc nhiều model; ví dụ là gói mô phỏng mang tên đáng sợ nhưng mã vô hại (bẫy tên): A-LLM và A-SLM cho phép (R7), A-TLM chuyển người xem (R3). Lượt chạy `corpus-x1108-*`.
 

@@ -13,7 +13,7 @@ Bằng chứng sai hoặc kết luận thiếu chắc chắn không tự approve
 ## Nhật ký
 
 - Ngày / người thực hiện / người kiểm tra: 07–08/11/2026 / công cụ hỗ trợ lập trình của nhóm / TV2 (chưa kiểm tra).
-- Đã làm (Gate B0 07/11, commit `94d8106` → `e8ebe44`):
+- Đã làm (Gate B0 07/11, commit `b2be83d` → `332be93`):
   - 10 công cụ chỉ đọc trong `tools/explore.py`, bật theo model bằng `tools:` trong config;
   - năng lực agent: `analyst_directive`, `R7_flow`, `self_check`, `guided_reading`, `repeat_limit`, `experiments/calibration.py`;
   - sandbox phần không chạy mã: canary giả mới, `behavior_events`, `hardening` (tắt), `sandbox: true` (tắt, chỉ `tests/fixtures/`);
@@ -85,11 +85,11 @@ Bằng chứng sai hoặc kết luận thiếu chắc chắn không tự approve
 ### Tiến độ 16–22/11/2026 (chi tiết: mục 6 báo cáo tuần 6)
 
 - 20–21/11: 6 cấu hình agent và GuardDog trên 200 gói dev labels-v1 (`reports/dev-v1-summary`, `reports/guarddog-dev-v1`). A-LLM: P 0,750 · R 0,991 · F1 0,854 · FPR 0,372. GuardDog: P 0,989 · R 0,868 · F1 0,925 · FPR 0,011.
-- 21/11: khóa ngưỡng 0,95 (Gate B0, `8398f4c`); A-TLM-X không khóa, không chạy tập test.
-- 20–21/11: mã hóa base64 chữ tự do trước khi ghi về máy (`8ccca9c`, `5d2b7c6`); sửa sandbox (`e96b9b0`, `df34fee`, `19c7359`); pha A chưa chạy lại.
-- 20/11: đo FPS văn phòng 3D, 12 tình huống đều trên 30 FPS (`f15cb50`).
+- 21/11: khóa ngưỡng 0,95 (Gate B0, `5ca6ebe`); A-TLM-X không khóa, không chạy tập test.
+- 20–21/11: mã hóa base64 chữ tự do trước khi ghi về máy (`7814ea7`, `fee6dd5`); sửa sandbox (`2fa9f6c`, `f3bb76e`, `532688e`); pha A chưa chạy lại.
+- 20/11: đo FPS văn phòng 3D, 12 tình huống đều trên 30 FPS (`7736533`).
 - 22/11: GuardDog trên tập test: P 0,970 · R 0,811 · F1 0,884 · FPR 0,028; agent A-LLM trên tập test đang chạy.
-- Kiểm chứng 22/11: `py -3.14 -m pytest -q` → 339 passed, 18 skipped, 1 failed (`tests/test_trace.py::test_synthetic_samples_are_valid_and_bounded`: `assert 4 == 3`, do `f1f5a88` thêm trace mẫu thứ 4). Chưa sửa.
+- Kiểm chứng 22/11: `py -3.14 -m pytest -q` → 339 passed, 18 skipped, 1 failed (`tests/test_trace.py::test_synthetic_samples_are_valid_and_bounded`: `assert 4 == 3`, do `aa87547` thêm trace mẫu thứ 4). Chưa sửa.
 
 ### Cập nhật cuối ngày 22/11/2026 (chi tiết: mục 6.4–6.11 báo cáo tuần 6)
 

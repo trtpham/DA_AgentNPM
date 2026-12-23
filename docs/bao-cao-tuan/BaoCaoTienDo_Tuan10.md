@@ -51,20 +51,20 @@ Lượt tập chạy trên bản clone mới, không dùng lại kết quả cũ
 
 | Lỗi | Phát hiện | Ảnh hưởng | Cách sửa | Trạng thái |
 | --- | --- | --- | --- | --- |
-| `npm-agent scan` chạy từ thư mục dự án báo `FileNotFoundError: experiments\configs\A-LLM-X.yaml` | Tập 18/12 | Người dùng mới không quét được dự án của mình | Neo đường dẫn cấu hình vào thư mục mã (`experiments/run_batch.py`), thêm 1 test | Đã sửa (`eda3070`) |
+| `npm-agent scan` chạy từ thư mục dự án báo `FileNotFoundError: experiments\configs\A-LLM-X.yaml` | Tập 18/12 | Người dùng mới không quét được dự án của mình | Neo đường dẫn cấu hình vào thư mục mã (`experiments/run_batch.py`), thêm 1 test | Đã sửa (`1300080`) |
 | `pip install` đặt lệnh `npm-agent` ở thư mục chưa có trong PATH | Tập 18/12 | Gõ lệnh thì Windows không nhận | README thêm cách thêm PATH và cách chạy `py -3.14 -m experiments.cli` | Đã sửa tài liệu |
-| `guard` ghi bộ đệm vào `reports/scan-cache` tính theo thư mục đang đứng | Quay 20/12 | Tạo thư mục `reports/` ngay trong dự án người dùng | `experiments/npm_guard.py` đặt bộ đệm cạnh thư mục `reports` của công cụ, giống `scan`; thêm 1 test | Đã sửa (`bd026b4`) |
-| Tab "Cổng cài đặt" của trình xem trống với lượt `scan` và `guard` | Quay 20/12 | Không xem được quyết định trong trình xem | Sau khi ghi quyết định, `scan_project` và `npm_guard` chép `npm-agent-report.json/.md` vào thư mục lượt chạy; thêm 2 test | Đã sửa (`bd026b4`) |
-| PowerShell 5.1 đọc `npm-agent-report.md` bằng `Get-Content` ra chữ Việt lỗi mã | Quay 20/12 | Báo cáo hiện ký tự lạ | `tools/actions.py` ghi `npm-agent-report.md` kèm BOM UTF-8; tệp JSON giữ nguyên vì BOM làm hỏng trình đọc JSON; thêm kiểm tra trong test | Đã sửa (`8078d65`) |
-| `guard esbuild@0.24.0`: mô hình lặp đọc file quá 150 dòng rồi hết bước (R2) | Tập 18/12 | Gói không có kết luận, chờ người xem | Lệnh đọc quá 150 dòng của mô hình được trả 150 dòng đầu kèm gợi ý đọc tiếp (`agent/run.py`); bước kiểm bằng chứng của chương trình giữ nguyên; thông báo lỗi của `read_file` nêu rõ giới hạn; thêm 1 test | Đã sửa (`8078d65`) |
+| `guard` ghi bộ đệm vào `reports/scan-cache` tính theo thư mục đang đứng | Quay 20/12 | Tạo thư mục `reports/` ngay trong dự án người dùng | `experiments/npm_guard.py` đặt bộ đệm cạnh thư mục `reports` của công cụ, giống `scan`; thêm 1 test | Đã sửa (`288a33d`) |
+| Tab "Cổng cài đặt" của trình xem trống với lượt `scan` và `guard` | Quay 20/12 | Không xem được quyết định trong trình xem | Sau khi ghi quyết định, `scan_project` và `npm_guard` chép `npm-agent-report.json/.md` vào thư mục lượt chạy; thêm 2 test | Đã sửa (`288a33d`) |
+| PowerShell 5.1 đọc `npm-agent-report.md` bằng `Get-Content` ra chữ Việt lỗi mã | Quay 20/12 | Báo cáo hiện ký tự lạ | `tools/actions.py` ghi `npm-agent-report.md` kèm BOM UTF-8; tệp JSON giữ nguyên vì BOM làm hỏng trình đọc JSON; thêm kiểm tra trong test | Đã sửa (`1061387`) |
+| `guard esbuild@0.24.0`: mô hình lặp đọc file quá 150 dòng rồi hết bước (R2) | Tập 18/12 | Gói không có kết luận, chờ người xem | Lệnh đọc quá 150 dòng của mô hình được trả 150 dòng đầu kèm gợi ý đọc tiếp (`agent/run.py`); bước kiểm bằng chứng của chương trình giữ nguyên; thông báo lỗi của `read_file` nêu rõ giới hạn; thêm 1 test | Đã sửa (`1061387`) |
 
-Kiểm thử sau khi sửa: `py -3.14 -m pytest -q` cho 432 đạt, 18 bỏ qua. 3 test mới của `bd026b4` thất bại trên mã cũ và đạt sau khi sửa. Hai bản sửa chỉ chạm đường sản phẩm (`npm-agent scan`/`guard`); lõi agent và số liệu thực nghiệm không đổi.
+Kiểm thử sau khi sửa: `py -3.14 -m pytest -q` cho 432 đạt, 18 bỏ qua. 3 test mới của `288a33d` thất bại trên mã cũ và đạt sau khi sửa. Hai bản sửa chỉ chạm đường sản phẩm (`npm-agent scan`/`guard`); lõi agent và số liệu thực nghiệm không đổi.
 
-Sau đó sửa nốt 2 vấn đề còn lại (`8078d65`): 433 đạt, 18 bỏ qua; các kiểm tra mới thất bại trên mã cũ và đạt sau khi sửa. Trên Windows PowerShell 5.1, `Get-Content` không chỉ định mã đọc đúng chữ Việt của báo cáo mới, còn tệp không BOM vẫn đọc sai. Bản sửa lệnh đọc file chạm lõi agent sau khi đã chốt số: luật, ngưỡng và prompt không đổi, nhưng số liệu Chương 4 của báo cáo cuối đo trên mã trước đó và chưa đo lại; báo cáo cuối đã ghi rõ điều này (mục 4.7 và phần hạn chế).
+Sau đó sửa nốt 2 vấn đề còn lại (`1061387`): 433 đạt, 18 bỏ qua; các kiểm tra mới thất bại trên mã cũ và đạt sau khi sửa. Trên Windows PowerShell 5.1, `Get-Content` không chỉ định mã đọc đúng chữ Việt của báo cáo mới, còn tệp không BOM vẫn đọc sai. Bản sửa lệnh đọc file chạm lõi agent sau khi đã chốt số: luật, ngưỡng và prompt không đổi, nhưng số liệu Chương 4 của báo cáo cuối đo trên mã trước đó và chưa đo lại; báo cáo cuối đã ghi rõ điều này (mục 4.7 và phần hạn chế).
 
 ### 3.3. Quay video vai người dùng mới (20/12)
 
-Quay trên máy thật, từ bản clone mới trên GitHub. Gói của dự án mẫu được tải bằng `npm ci --ignore-scripts`, không script cài đặt nào chạy trên máy thật. Sau khi sửa 2 lỗi của `bd026b4`, cảnh 4–7 được quay lại bằng mã mới để trình xem khớp với lượt quét; cảnh 5 quay lại thêm một lần với `Get-Content -Encoding utf8`. So với hướng dẫn, video tách phần trình xem thành cảnh 7 riêng; lời kết đặt ở thẻ cuối của bản dựng.
+Quay trên máy thật, từ bản clone mới trên GitHub. Gói của dự án mẫu được tải bằng `npm ci --ignore-scripts`, không script cài đặt nào chạy trên máy thật. Sau khi sửa 2 lỗi của `288a33d`, cảnh 4–7 được quay lại bằng mã mới để trình xem khớp với lượt quét; cảnh 5 quay lại thêm một lần với `Get-Content -Encoding utf8`. So với hướng dẫn, video tách phần trình xem thành cảnh 7 riêng; lời kết đặt ở thẻ cuối của bản dựng.
 
 | Cảnh | Nội dung | Kết quả trên màn hình |
 | --- | --- | --- |
@@ -132,8 +132,8 @@ Sandbox (`py -3.14 -m experiments.demo_sandbox`, khoảng 90 giây) chạy 9 gó
 | Vướng mắc | Mức độ | Cách xử lý / trạng thái |
 | --- | --- | --- |
 | Kết luận của mô hình khác nhau giữa các lần chạy (esbuild: R7_flow ở lượt tập, R7_risk ở lượt quay) | Nhẹ | Cả hai lần đều chuyển người xem; đã ghi trong phần hạn chế của báo cáo cuối; phụ đề đọc theo màn hình |
-| PowerShell 5.1 đọc sai mã chữ Việt của báo cáo | Nhẹ | Đã sửa: ghi báo cáo kèm BOM UTF-8 (`8078d65`) |
-| `guard esbuild@0.24.0` hết bước (R2) | Nhẹ | Đã sửa (`8078d65`); số liệu Chương 4 chưa đo lại với bản sửa, đã ghi trong báo cáo cuối |
+| PowerShell 5.1 đọc sai mã chữ Việt của báo cáo | Nhẹ | Đã sửa: ghi báo cáo kèm BOM UTF-8 (`1061387`) |
+| `guard esbuild@0.24.0` hết bước (R2) | Nhẹ | Đã sửa (`1061387`); số liệu Chương 4 chưa đo lại với bản sửa, đã ghi trong báo cáo cuối |
 
 ## 5. Kế hoạch tuần tiếp theo
 

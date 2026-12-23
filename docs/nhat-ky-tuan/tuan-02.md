@@ -121,7 +121,7 @@ Dữ liệu v1 có nguồn và nhãn kiểm tra chéo; các test với dữ li�
 
 **Mục tiêu nghiệm thu:** tạo bộ nhãn v1 có bằng chứng được kiểm tra chéo, đủ để đánh giá agent. Không lấy 450 ứng viên metadata làm 450 nhãn: lượt metadata 25 × 18 đã hoàn tất, 445 manifest còn tra được, 5 không còn; tất cả vẫn chờ đọc mã. Không chạy AI scan 450 gói.
 
-**Đã xử lý ngay:** code và dữ liệu đã được đẩy lên `main` ở commit `508239d`; 72/72 pytest PASS, Semgrep trên các file Python thay đổi PASS, `git diff --check` PASS ngày 01/11. Các kết quả này xác nhận công cụ và cấu trúc dữ liệu, chưa xác nhận đúng/sai của từng nhãn.
+**Đã xử lý ngay:** code và dữ liệu đã được đẩy lên `main` ở commit `3bd82a4`; 72/72 pytest PASS, Semgrep trên các file Python thay đổi PASS, `git diff --check` PASS ngày 01/11. Các kết quả này xác nhận công cụ và cấu trúc dữ liệu, chưa xác nhận đúng/sai của từng nhãn.
 
 | Lượt | Phạm vi nhãn hiện có | Việc cần đối chiếu tĩnh | Trạng thái |
 | --- | --- | --- | --- |

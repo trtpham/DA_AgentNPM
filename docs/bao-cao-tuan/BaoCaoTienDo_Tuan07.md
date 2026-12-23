@@ -44,7 +44,7 @@ Tuần 7 xử lý hai góp ý của thầy sau tuần 6: làm lại giao diện 
 
 | Hạng mục | Trạng thái | Ghi chú |
 | --- | --- | --- |
-| Thiết kế lại frontend 2D | Hoàn thành | Commit `a394079`; thêm `--package` quét live gói công khai trong container (commit `6132679`) |
+| Thiết kế lại frontend 2D | Hoàn thành | Commit `b773bdf`; thêm `--package` quét live gói công khai trong container (commit `6b3f4f3`) |
 | `labels-v2`: thu thập, kiểm tĩnh, chia tập, đóng băng | Hoàn thành | `labels-v2` (1.411 gói) ngày 28/11; `labels-v2.1` (1.298 gói, sha256 `c21081d1…`) ngày 29/11 |
 | Sửa sandbox nhóm A/F | Hoàn thành phần mã | 31/31 unit test và 18/18 test Docker sandbox đạt; chạy lại mẫu thật trong VM còn chờ |
 | Chạy `-XS` trên dev v1 | Hoàn thành | `reports/dev-v1-a-llm-xs/`; ngưỡng `-XS` chưa khóa nên chưa chạy test |
