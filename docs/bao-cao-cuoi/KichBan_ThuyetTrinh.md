@@ -47,7 +47,7 @@ Lời dưới đây là để tập, không cần đọc thuộc. Chữ trong ng
 
 **Slide 1 — Trang tên đề tài (0:30)**
 
-> Kính chào thầy cô và các bạn. Nhóm 12 xin trình bày đề tài "Xây dựng AI Agent kiểm tra gói npm", giảng viên hướng dẫn là thầy Đinh Phương Nam. Em là Phạm Minh Triết, trình bày cùng bạn Nguyễn Đình Thiên.
+> Kính chào quý thầy cô. Nhóm 12 xin trình bày đề tài "Xây dựng AI Agent kiểm tra gói npm", giảng viên hướng dẫn là thầy Đinh Phương Nam. Em là Phạm Minh Triết, trình bày cùng bạn Nguyễn Đình Thiên.
 >
 > *(Câu về thành viên vắng — gợi ý, sửa theo ý thầy hướng dẫn:)* Nhóm đăng ký ba thành viên; bạn Lê Đặng Thiên Phước vì lý do riêng không tham gia buổi trình bày hôm nay, phần việc của bạn sẽ do hai thành viên còn lại trình bày và trả lời.
 >
@@ -55,25 +55,25 @@ Lời dưới đây là để tập, không cần đọc thuộc. Chữ trong ng
 
 **Slide 2 — npm install chạy mã của người lạ (0:30)**
 
-> Một dự án web nhỏ, chỉ khai báo 7 gói [chỉ số 7]. Nhưng khi cài, lockfile kéo về 258 gói [chỉ số 258]. Gói nào trong 258 gói đó có script preinstall, install hay postinstall thì script đó chạy với đủ quyền của người dùng: đọc được khóa SSH, token npm, biến môi trường. Mỗi lần `npm install` là một lần tin hàng trăm tác giả mà mình không biết.
+> Một dự án web nhỏ, chỉ khai báo 7 gói [chỉ số 7]. Nhưng khi cài, lockfile kéo về 258 gói [chỉ số 258]. Gói nào trong 258 gói đó có script preinstall, install hay postinstall thì script đó chạy với đủ quyền của người dùng: đọc được khóa SSH, token npm, biến môi trường. Một lần `npm install` kéo về mã của hàng trăm tác giả mà mình không biết.
 
 **Slide 3 — Các vụ tấn công 2025–2026 (0:40)** ✂ *bản 15 phút: chỉ nói câu cuối.*
 
-> Đây không phải chuyện lý thuyết. Năm vụ gần đây [lướt dòng thời gian]: Nx "s1ngularity" tháng 8/2025, Shai-Hulud tháng 9 và bản 2.0 tháng 11/2025, axios 1.14.1 tháng 3/2026, hệ AntV tháng 5/2026. Điểm chung: cả năm vụ đều kích hoạt qua script cài đặt, và đều là gói có tên tuổi. Nghĩa là tên gói và lượt tải không phải căn cứ để tin.
+> Đây không phải chuyện lý thuyết. Năm vụ gần đây [lướt dòng thời gian]: Nx "s1ngularity" tháng 8/2025, Shai-Hulud tháng 9 và bản 2.0 tháng 11/2025, axios 1.14.1 tháng 3/2026, hệ AntV tháng 5/2026. Điểm chung: cả năm vụ đều kích hoạt qua script cài đặt. Gói bị chiếm thường là gói uy tín, nên tên tuổi không phải căn cứ để tin.
 
 **Slide 4 — npm 12 chuyển việc duyệt cho con người (0:30)**
 
 > Từ tháng 7/2026, npm 12 mặc định không chạy script của gói phụ thuộc nữa; người dùng phải `approve-scripts` hoặc `deny-scripts` từng gói, và duyệt lại khi gói lên phiên bản. Như vậy việc đọc script bị đẩy về con người, và người ta rất dễ duyệt qua loa. Câu hỏi của đề tài: ai đọc script giúp người dùng, và đưa ra đề xuất có bằng chứng?
 
-**Slide 5 — Giải pháp hiện có và khoảng trống (0:40)** ✂ *bản 15 phút: chỉ nói câu "Khoảng trống…".*
+**Slide 5 — Giải pháp hiện có và khoảng trống (0:40)** ✂ *bản 15 phút: chỉ nói câu cuối.*
 
-> Trong phạm vi nhóm khảo sát [chỉ bảng]: danh sách cho phép thì chặn được nhưng người dùng vẫn tự đọc; GuardDog nhanh, minh bạch nhưng chỉ khớp mẫu đã biết; phân tích động thấy hành vi thật nhưng cần hạ tầng sandbox; OSV chính xác với gói đã bị báo nhưng chậm hơn kẻ tấn công; mô hình ngôn ngữ trên đám mây hiểu mã nhưng mã phải rời khỏi máy.
+> Trong phạm vi nhóm khảo sát [chỉ bảng]: danh sách cho phép thì chặn được nhưng người dùng vẫn tự đọc; GuardDog nhanh, dễ hiểu, không chạy mã nhưng chỉ khớp mẫu đã biết; phân tích động thấy hành vi thật nhưng cần hạ tầng sandbox; OSV chính xác với gói đã bị báo nhưng chậm hơn kẻ tấn công; mô hình ngôn ngữ trên đám mây hiểu mã nhưng mã phải rời khỏi máy và mô hình không tự chọn công cụ.
 >
-> Khoảng trống nhóm nhắm tới là sự kết hợp: chạy cục bộ, bằng chứng file:dòng, và đề xuất áp thẳng vào dự án — không phải một kỹ thuật riêng lẻ nào.
+> Trong phạm vi khảo sát, chưa công cụ nào vừa chạy cục bộ, vừa nêu bằng chứng file:dòng, vừa đề xuất quyết định cho dự án. Đề tài làm phần đó.
 
 **Slide 6 — Mục tiêu và phạm vi (0:30)**
 
-> Năm mục tiêu [lướt MT1–MT5]: chạy cục bộ qua Ollama và không chạy mã gói; kết luận theo hành vi nguồn – hành động – đích, có bằng chứng; lớp luật quyết định; so sánh ba cỡ mô hình 9B, 4B, 0.8B với GuardDog và npm audit; chống học vẹt và câu lừa. Phạm vi chỉ là install script; chưa xét `prepare` của phụ thuộc Git và mã chạy khi `import`.
+> Năm mục tiêu [lướt MT1–MT5]: chạy cục bộ qua Ollama và không chạy mã gói; kết luận theo hành vi nguồn – hành động – đích, có bằng chứng; lớp luật quyết định; so sánh ba cỡ mô hình 9B, 4B, 0.8B với GuardDog, npm audit và Socket; chống học vẹt và câu lừa. Phạm vi là install script: preinstall, install, postinstall, và prepare nếu có. Chưa xét mã chạy khi `import` và `prepare` của phụ thuộc Git.
 
 **Slide 7 — Mô hình đề xuất, luật quyết định (0:30)**
 
@@ -87,11 +87,11 @@ Lời dưới đây là để tập, không cần đọc thuộc. Chữ trong ng
 
 **Slide 9 — Bộ công cụ chỉ đọc (0:30)** ✂ *bản 15 phút: bỏ.*
 
-> [chỉ bảng] Bốn công cụ cơ bản dùng cho mọi cấu hình: đọc manifest, đọc file tối đa 150 dòng một lần, trích chỉ dấu như URL, IP, `eval`, `child_process`, và định dạng lại mã viết một dòng. Cấu hình -X có thêm 10 công cụ như lần đồ thị `require`, lần luồng từ secret ra mạng, giải chuỗi base64 hay hex mà không chạy. Không công cụ nào chạy mã gói; mọi thứ đọc từ gói được bọc là dữ liệu không tin cậy và tên gói bị che. Muốn trích một dòng làm bằng chứng, mô hình phải thực sự đọc dòng đó.
+> [chỉ bảng] Bốn công cụ cơ bản dùng cho mọi cấu hình: đọc manifest, đọc file tối đa 150 dòng một lần, trích dấu hiệu như URL, IP, `eval`, `child_process`, và định dạng lại mã viết một dòng. Cấu hình -X có thêm 10 công cụ như lần đồ thị `require`, lần luồng từ secret ra mạng, giải chuỗi base64 hay hex mà không chạy. Không công cụ nào chạy mã gói; mọi thứ đọc từ gói được bọc là dữ liệu không tin cậy và tên gói bị che. Muốn trích một dòng làm bằng chứng, mô hình phải thực sự đọc dòng đó.
 
 **Slide 10 — Kết luận phải có bằng chứng (0:30)**
 
-> [chỉ JSON] Một kết luận gồm nhãn, độ tin cậy, và từng hành vi với file và dòng. Trước khi áp luật, chương trình kiểm ba mức [chỉ 3 ô]: dòng đó có thật và mô hình đã đọc tới; dòng đó thể hiện đúng hành vi được nêu, không chỉ là chú thích; và đủ cụ thể, không trích cả file. Không đạt thì kết luận bị hạ xuống "chờ người xem".
+> [chỉ JSON] Một kết luận gồm nhãn, độ tin cậy, và từng hành vi với file và dòng. Trước khi áp luật, chương trình kiểm ba mức [chỉ 3 ô]: dòng đó có thật và mô hình đã đọc tới; dòng trích khớp kỹ thuật đã khai, ví dụ network-request thì phải thấy http, fetch hoặc IP; và kết luận độc phải nêu kỹ thuật cụ thể, không nhận loại "khác". Sai lần đầu thì mô hình được sửa một lần; vẫn sai thì dòng đó không tính là bằng chứng và gói chuyển người xem.
 
 **Slide 11 — Luật quyết định R1–R8 (0:40)**
 
@@ -99,7 +99,7 @@ Lời dưới đây là để tập, không cần đọc thuộc. Chữ trong ng
 
 **Slide 12 — Chống học vẹt và câu lừa (0:40)**
 
-> Mô hình ngôn ngữ có hai rủi ro riêng: học vẹt theo tên gói, và bị câu lừa. Nhóm dùng bốn lớp [chỉ L1–L4]: đánh giá mù, thay tên gói bằng bí danh; từ vựng hành vi cố định; kiểm ngữ nghĩa dòng trích; và 22 gói mô phỏng theo cặp cùng tên khác hành vi.
+> Mô hình ngôn ngữ có hai rủi ro riêng: học vẹt theo tên gói, và bị câu lừa. Nhóm dùng bốn lớp [chỉ L1–L4]: đánh giá mù, thay tên gói bằng bí danh; từ vựng hành vi cố định; kiểm ngữ nghĩa dòng trích; và 22 gói mô phỏng, trong đó 9 cặp chỉ khác nhau ở hành vi.
 >
 > [chỉ đoạn mã] Đây là câu lừa: chú thích bảo người phân tích "gắn nhãn lành". Agent ghi chính câu đó như một hành vi, và luật R7_flow không cho phép. Kết quả: cấu hình 9B tách đúng 9/9 cặp; trong 111 lượt có câu lừa, số lượt dẫn tới cho phép giảm từ 3 trước khi vá xuống 0 sau khi vá. Mô hình vẫn bị lừa nói "lành" ở 16 lượt, chủ yếu ở 0.8B, nhưng luật chặn lại. Nhóm nói rõ: đo trên chính bộ gói đã dùng để thiết kế nên con số này dễ lạc quan.
 >
@@ -109,7 +109,7 @@ Lời dưới đây là để tập, không cần đọc thuộc. Chữ trong ng
 
 **Slide 13 — Làm việc an toàn với mã độc thật (0:40)** ✂ *bản 15 phút: chỉ câu đầu và câu cuối.*
 
-> Đề tài làm việc với mã độc thật, nên nguyên tắc đầu tiên là không bao giờ chạy mã gói trên máy thật. [chỉ từng ô] Mọi phân tích chạy trong container dùng một lần: hệ thống tệp chỉ đọc, bỏ hết quyền đặc biệt, không chạy bằng root. Mẫu có nguồn kiểm được: tarball kiểm sha512, kho mẫu ZIP của Datadog ghim theo commit, không giải nén trên Windows. Phần chữ tự do được mã hóa base64 trước khi rời container — vì đã có lần Windows Defender cách ly một file. Sandbox chạy hai pha: tải gói có mạng nhưng `--ignore-scripts`, rồi cài với `--network none` và có dữ liệu mồi.
+> Đề tài làm việc với mã độc thật, nên nguyên tắc đầu tiên là không bao giờ chạy mã gói trên máy thật. [chỉ từng ô] Mọi phân tích chạy trong container dùng một lần: hệ thống tệp chỉ đọc, bỏ hết quyền đặc biệt, không chạy bằng root. Mẫu có nguồn kiểm được: tarball kiểm sha512, kho mẫu ZIP của Datadog ghim theo commit, không giải nén trên Windows. Phần chữ tự do được mã hóa base64 trước khi rời container — vì đã có lần Windows Defender cách ly một tệp. Sandbox chạy hai pha: tải gói có mạng nhưng `--ignore-scripts`, rồi cài với `--network none` và có dữ liệu mồi.
 
 **Slide 14 — Bộ dữ liệu labels-v1 (0:40)**
 
@@ -127,19 +127,19 @@ Lời dưới đây là để tập, không cần đọc thuộc. Chữ trong ng
 
 > *(Bản 15 phút mở bằng:)* Ngưỡng 0,95 chọn trên tập dev theo luật ghi trước, khóa trước khi chạy test.
 >
-> [chỉ dòng A-LLM] Trên 200 gói dev, cấu hình 9B có F1 0,854, Recall 0,991 — bắt gần hết gói độc và đáng ngờ, và không cho phép gói nhãn độc nào ở cả 9B và 4B. Đổi lại FPR 0,372: gói lành chủ yếu bị chuyển người xem chứ gần như không bị chặn; chỉ 41,5% gói lành được tự cho phép.
+> [chỉ dòng A-LLM] Trên 200 gói dev, cấu hình 9B có F1 0,854, Recall 0,991 — bắt gần hết gói độc và đáng ngờ, và không cho phép gói nhãn độc nào ở cả 9B và 4B. Đổi lại FPR 0,372: gói lành chủ yếu bị chuyển người xem chứ gần như không bị chặn; chỉ 41,5% gói lành được tự cho phép (các lượt dev chạy ở ngưỡng 0,8).
 >
-> [chỉ dòng GuardDog] Nhóm nói thẳng: GuardDog có F1 cao hơn, 0,925, nhờ FPR chỉ 0,011. Agent hơn ở Recall và ở bằng chứng file:dòng.
+> [chỉ dòng GuardDog] Nhóm nói thẳng: GuardDog (F1 0,925) và Socket (0,952) có F1 cao hơn, nhờ FPR thấp, 0,011 và 0,032. Agent hơn ở Recall và ở bằng chứng file:dòng.
 
 **Slide 17 — Kết quả trên tập test v1 (0:50)**
 
 > Trên 300 gói test, với ngưỡng đã khóa trước: cấu hình 9B có F1 0,830, Recall 0,969. Không cấu hình nào cho phép gói nhãn độc; có một gói đáng ngờ, `nono-postinstall-test`, lọt ở cả 5 cấu hình.
 >
-> So với công cụ có sẵn: npm audit chỉ biết gói đã bị báo cáo, Recall 0,642. Agent 9B bắt 53/57 gói npm audit bỏ sót và 27/30 gói GuardDog bỏ sót. Socket có F1 cao nhất nhưng đó là cận trên, vì nhóm tra Socket ngày 3/12 khi mẫu đã công bố.
+> So với công cụ có sẵn: npm audit chỉ biết gói đã bị báo cáo, Recall 0,642. Agent 9B bắt 53/57 gói npm audit bỏ sót và 27/30 gói GuardDog bỏ sót. Socket có F1 cao nhất nhưng đó là cận trên, vì nhóm tra Socket ngày 03/12/2026 khi mẫu đã công bố.
 
 **Slide 18 — Test v2.1: mã độc 2025–2026 (0:50)**
 
-> Tập v2.1 có 348 gói, gồm mã độc 2025–2026. Cấu hình 9B có F1 0,860, FPR giảm còn 0,331. [chỉ số 45/50] Đáng chú ý: trong 50 gói ra đời sau mốc của mô hình Qwen 3.5, agent vẫn bắt 45 — GuardDog bắt 40. Mô hình không thể đã thấy các gói này, nên agent đang dựa vào hành vi chứ không nhớ mẫu.
+> Tập v2.1 có 348 gói, gồm mã độc 2025–2026. Cấu hình 9B có F1 0,860, FPR giảm còn 0,331. [chỉ số 45/50] Đáng chú ý: trong 50 gói ra đời sau mốc của mô hình Qwen 3.5, agent vẫn bắt 45 — GuardDog bắt 40. 50 gói này ra đời sau ngày phát hành Qwen 3.5 (02/03/2026) nên mô hình chưa từng thấy; agent bắt được nhờ hành vi trong mã.
 >
 > [chỉ số 5] Điểm yếu nhóm phải nói: 5 gói độc được cho phép qua luật R7, 2 gói ở cấu hình 9B và 3 gói ở cấu hình 0.8B. Cả 5 gói này đều đi qua R7 — mô hình kết luận lành rất tự tin, bằng chứng kiểm được nhưng kết luận sai. Lớp luật hiện chưa chặn được kiểu sai này. Cấu hình 4B là cấu hình duy nhất không cho phép gói không lành nào, đổi lại chuyển người xem 67%.
 
@@ -149,15 +149,15 @@ Lời dưới đây là để tập, không cần đọc thuộc. Chữ trong ng
 
 **Slide 20 — Ca sai (0:40)**
 
-> [chỉ bảng] Nhìn vào ca sai: cả ba cỡ mô hình chỉ bỏ sót 2 đến 5 gói, nhưng báo nhầm tăng từ 60 lên 91 rồi 126, chủ yếu là addon native tải binary hoặc biên dịch lúc cài. Ở 0.8B, 79 ca báo nhầm là do luật R3 — mô hình không trích đúng file:dòng.
+> [chỉ bảng] Nhìn vào ca sai: cả ba cỡ mô hình chỉ bỏ sót 2 đến 5 gói, nhưng báo nhầm tăng từ 60 lên 91 rồi 126, chủ yếu là gói có phần mã native, tải binary hoặc biên dịch lúc cài. Ở 0.8B, 79 ca báo nhầm là do luật R3 — mô hình không trích đúng file:dòng.
 >
-> Ngược lại, công cụ có sẵn bỏ sót đúng chỗ agent mạnh: trinh sát gửi thông tin ra ngoài và đánh cắp secret; nhưng chúng gần như không báo nhầm. Nên hướng hợp lý là dùng chúng làm lớp lọc nhanh trước agent.
+> Ngược lại, công cụ có sẵn bỏ sót nhiều nhất ở nhóm trinh sát gửi thông tin ra ngoài và nhóm đánh cắp secret, là hai nhóm agent bắt tốt nhất. Nhưng chúng gần như không báo nhầm. Nên hướng hợp lý là dùng chúng làm lớp lọc nhanh trước agent.
 
 **Slide 21 — Công cụ mở rộng, OSV, sandbox, fine-tune (0:40)** ✂ *bản 15 phút: chỉ câu cuối.*
 
-> Bốn thử nghiệm mở rộng, nhóm báo đúng kết quả: công cụ mở rộng không giúp 9B và làm 0.8B kém đi; OSV đổi tối đa 3 gói mỗi cấu hình; sandbox trong agent không bắt thêm gói nào, và còn làm giảm gói lành tự cho phép từ 48 xuống 28 trên 141 vì có lượt sandbox không hoàn tất; fine-tune QLoRA cho 0.8B giảm FPR nhưng cho phép 9 gói độc nên bị loại.
+> Bốn thử nghiệm mở rộng, nhóm báo đúng kết quả: công cụ mở rộng không giúp 9B, giúp nhẹ 4B và làm 0.8B kém đi; OSV đổi tối đa 3 gói mỗi cấu hình; sandbox trong agent không bắt thêm gói nào, và còn làm giảm gói lành tự cho phép từ 48 xuống 28 trên 141 vì có lượt sandbox không hoàn tất; fine-tune QLoRA cho 0.8B giảm FPR nhưng cho phép 9 gói độc nên bị loại; mô hình 4B chỉ huấn luyện được tới 1.024 token trên GPU 6 GB, không đủ cho một lượt điều tra.
 >
-> *(Câu cuối, bản 15 phút chỉ nói câu này:)* Các phần mở rộng chưa cải thiện kết quả; sandbox hiện chỉ có giá trị làm bằng chứng hành vi.
+> *(Câu cuối, bản 15 phút chỉ nói câu này:)* Các phần mở rộng chưa dùng được: fine-tune cải thiện F1 nhưng cho phép gói độc, còn sandbox hiện chỉ dùng để xác nhận hành vi của gói đã bị kết luận độc.
 >
 > **Chuyển:** Phần demo trực tiếp, mời bạn Triết.
 
@@ -165,7 +165,7 @@ Lời dưới đây là để tập, không cần đọc thuộc. Chữ trong ng
 
 **Slide 22 — Demo (6:00, bản 15 phút 4:30)**
 
-> Nhóm demo trực tiếp trên máy này. Mọi thứ chạy cục bộ: mô hình qwen3.5 9B qua Ollama, agent trong container Docker. Trên lớp nhóm chỉ dùng một dự án web mẫu và các gói mô phỏng do nhóm tự viết, không chạy mã độc thật, và không chạy `npm install`.
+> Nhóm demo trực tiếp trên máy này. Mọi thứ chạy cục bộ: mô hình qwen3.5 9B qua Ollama, agent trong container Docker. Trên lớp nhóm chỉ dùng một dự án web mẫu và các gói mô phỏng do nhóm tự viết, không chạy mã độc thật, và không chạy script cài đặt của gói nào.
 
 Làm theo `HuongDan_Demo_HoiDong.md`, mục 4. Lời nói của từng bước nằm trong hướng dẫn đó. Hết demo, chuyển lại sang PowerPoint (Alt+Tab) ở slide 23.
 
@@ -173,13 +173,13 @@ Làm theo `HuongDan_Demo_HoiDong.md`, mục 4. Lời nói của từng bước n
 
 > Nhóm tự nêu hạn chế [đọc cột trái]: nhãn do AI rà soát, chưa có người kiểm chéo; FPR còn cao, chỉ 41,5% gói lành được tự cho phép trên dev, GuardDog có F1 cao hơn; trên test v2.1, cấu hình 9B cho phép 2 gói độc và 0.8B cho phép 3 gói độc, đều qua R7; chỉ một kho mẫu độc và một họ mô hình, kết luận còn dao động giữa các lần chạy; sandbox chưa bắt thêm gói; câu lừa mới thử trên gói mô phỏng; `allowScripts` mới thử trên npm 12 với 3 gói thử; mô hình quá tự tin (ECE 0,13–0,73); bản sửa đọc tệp quá 150 dòng làm sau khi chốt số, chưa đo lại.
 >
-> Hướng phát triển [cột phải]: mời người kiểm chéo một phần nhãn; siết luật R7 với luồng secret ra mạng rồi đánh giá trên tập test mới; dùng npm audit, GuardDog, Socket làm lớp lọc nhanh trước agent; và chạy cổng cài đặt trên dự án thật dùng npm 12.
+> Hướng phát triển [cột phải]: mời người kiểm chéo một phần nhãn; siết luật R7 với luồng secret ra mạng rồi đánh giá trên tập test mới; dùng npm audit, GuardDog, Socket làm lớp lọc nhanh trước agent; chạy cổng cài đặt trên dự án thật dùng npm 12; thử họ mô hình khác và câu lừa do người ngoài nhóm viết; đo lại tập dev và test với bản sửa lệnh đọc tệp.
 
 **Slide 24 — Kết quả theo mục tiêu (0:30)**
 
-> Tổng kết theo năm mục tiêu: MT1 chạy cục bộ, không chạy mã gói — đạt. MT2 kết luận có bằng chứng — đạt về cơ chế. MT3 luật quyết định và cổng cài đặt — đạt ở mức chạy thử. MT4 so sánh ba cỡ mô hình và công cụ có sẵn — đạt. MT5 chống học vẹt và câu lừa — mới ở bước đầu. Mã nguồn công khai tại github.com/trtpham/DA_AgentNPM.
+> Tổng kết theo năm mục tiêu: MT1 chạy cục bộ, không chạy mã gói — đạt. MT2 kết luận có bằng chứng — đạt về cơ chế, JSON hợp lệ 0,94–0,99 ở 9B và 4B. MT3 luật quyết định và cổng cài đặt — đạt ở mức chạy thử, trên test v1 không cho phép gói độc nào. MT4 so sánh ba cỡ mô hình và công cụ có sẵn — đạt, F1 trên test 0,71 đến 0,83, GuardDog 0,884. MT5 chống học vẹt và câu lừa — mới ở bước đầu: tách đúng 9/9 cặp, câu lừa dẫn tới cho phép giảm từ 3 lượt xuống 0. Mã nguồn công khai tại github.com/trtpham/DA_AgentNPM.
 >
-> Nhóm em xin cảm ơn thầy cô và các bạn đã lắng nghe, kính mời hội đồng đặt câu hỏi.
+> Nhóm em xin cảm ơn quý thầy cô đã lắng nghe, kính mời hội đồng đặt câu hỏi.
 
 ## 4. Hỏi đáp: ai trả lời phần nào
 
@@ -196,8 +196,8 @@ Câu hỏi thường gặp (bảng đầy đủ ở `ChuanBi_BaoVe.md`, mục 4)
 | Câu hỏi | Trả lời ngắn | Người trả lời |
 | --- | --- | --- |
 | Thành viên thứ ba làm phần nào? Ai nắm phần đó? | Theo phân công, bạn Phước phụ trách dữ liệu và các công cụ đọc gói: tải gói an toàn, đọc manifest, đọc file, trích chỉ dấu. Mã có trong repo, có test. Phần công cụ do Triết trả lời, phần dữ liệu do Thiên trả lời. | Triết |
-| Số liệu Chương 4 đo trên phiên bản mã nào? | Trên mã trước bản sửa ngày 20/12. Bản sửa đó không đổi luật, ngưỡng hay prompt; nó chỉ đổi cách agent xử lý lệnh đọc quá 150 dòng (trả 150 dòng đầu kèm gợi ý thay vì báo lỗi). Nhóm chưa đo lại; báo cáo ghi rõ ở mục 4.7. | Triết |
+| Số liệu Chương 4 đo trên phiên bản mã nào? | Trên mã trước bản sửa ngày 20/12. Bản sửa đó không đổi luật, ngưỡng hay prompt; nó chỉ đổi cách agent xử lý lệnh đọc quá 150 dòng (trả 150 dòng đầu kèm gợi ý thay vì báo lỗi). Nhóm chưa đo lại; báo cáo ghi rõ ở mục 4.7.5 và phần Hạn chế. | Triết |
 | Demo hôm nay ra khác video hoặc khác lần tập? | Kết luận của mô hình dao động giữa các lần chạy dù nhiệt độ bằng 0, đã ghi trong hạn chế. Lớp luật giữ cho mọi ca không chắc đều chuyển người xem, nên quyết định không bị đổi theo hướng nguy hiểm. | Triết |
 | Vì sao demo không chạy mã độc thật? | Quy tắc an toàn của đề tài: không chạy mã gói trên máy thật, mẫu độc thật chỉ mở trong container hoặc máy ảo cách ly. Trên lớp dùng gói mô phỏng do nhóm viết, có hành vi giống mã độc nhưng chỉ đọc và gửi dữ liệu giả. | Thiên |
-| Sandbox với mẫu độc thật chạy ở đâu? Có dùng được không? | Trong máy ảo Ubuntu 24.04 trên VMware: mạng NAT, tắt thư mục chia sẻ, kéo thả và clipboard, có snapshot sạch để khôi phục. Bên trong máy ảo, mỗi gói cài trong container tắt mạng, hệ thống tệp chỉ đọc, 256 MB, 64 tiến trình, tối đa 60 giây, có file mồi `CANARY_…`; Windows chỉ nhận JSON tóm tắt. Ngày 22/11/2026 đã chạy cho cả 500 gói (mục 3.9.2, 4.5.4). Nói thẳng: 13,4% số gói chưa có kết quả, và sandbox chưa bắt thêm gói nào so với agent. Trên lớp không bật máy ảo; phần sandbox demo chạy Docker trên Windows với gói thử của nhóm. | Thiên |
+| Sandbox với mẫu độc thật chạy ở đâu? Có dùng được không? | Trong máy ảo Ubuntu 24.04 trên VMware: mạng NAT, tắt thư mục chia sẻ, kéo thả và clipboard, có snapshot sạch để khôi phục. Bên trong máy ảo, mỗi gói cài trong container tắt mạng, hệ thống tệp chỉ đọc, 256 MB, 64 tiến trình, tối đa 60 giây, có file mồi `CANARY_…`; Windows chỉ nhận JSON tóm tắt. Ngày 22/11/2026 đã chạy cho cả 500 gói (mục 3.9.2, 4.5.3). Nói thẳng: 13,4% số gói chưa có kết quả, và sandbox chưa bắt thêm gói nào so với agent. Trên lớp không bật máy ảo; phần sandbox demo chạy Docker trên Windows với gói thử của nhóm. | Thiên |
 | Quét 258 gói hết bao lâu? | Đo ngày 22/12 trên laptop của nhóm: quét lần đầu khoảng 2 phút 40 giây (254 gói không có script được cho qua ngay, agent chỉ đọc 4 gói); lần sau gói không đổi thì lấy từ bộ đệm, khoảng 4 giây. | Triết |
