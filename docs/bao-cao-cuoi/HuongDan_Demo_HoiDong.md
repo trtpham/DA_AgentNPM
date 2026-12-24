@@ -2,7 +2,7 @@
 
 Dùng cho slide 22 của buổi trình bày thứ Bảy 26/12/2026. Người demo là Triết, gõ lệnh và nói. Thiên đứng cạnh, bấm chuyển slide và canh giờ.
 
-Tất cả số đo trong tài liệu này lấy từ lượt chạy thử ngày 22/12/2026 trên laptop của nhóm (i7-13620H, RTX 3050 6 GB, qwen3.5:9b), bằng bản clone `D:\demo\npm-agent` ở commit `372ff6a`.
+Tất cả số đo trong tài liệu này lấy từ lượt chạy thử ngày 22/12/2026 trên laptop của nhóm (i7-13620H, RTX 3050 6 GB, qwen3.5:9b), bằng bản clone `D:\demo\npm-agent` ở commit `06bf0b3`.
 
 ## 1. Nguyên tắc an toàn trên lớp
 
@@ -104,7 +104,7 @@ npm-agent scan D:\demo\my-app --reports $R --cache-dir D:\demo\bao-ve\scan-cache
 
 Màn hình (chạy khoảng 4 giây): 254 gói không có install hook cho qua ở tầng 0; 4 gói bcrypt, esbuild, fsevents, sharp có nhãn `[tier1_cached]` và đều `review`; dòng cuối "Cổng cài đặt: chặn 0, cho chạy 0, chờ người xem 4".
 
-> Dự án mẫu có 258 gói. 254 gói không có script cài đặt nên cho qua ngay, không cần AI. Chỉ 4 gói cần agent đọc. Tối qua nhóm đã quét lần đầu, mất khoảng 2 phút 40 giây; hôm nay các gói không đổi nên công cụ lấy kết quả đã lưu — đó là nhãn `tier1_cached`. Cả 4 gói đều chờ người xem vì chúng biên dịch hoặc tải binary lúc cài; công cụ không đoán bừa.
+> Dự án mẫu có 258 gói. 254 gói không có script cài đặt nên cho qua ngay, không cần AI. Chỉ 4 gói cần agent đọc. Nhóm đã quét lần đầu ngày 22/12, mất khoảng 2 phút 40 giây; hôm nay các gói không đổi nên công cụ lấy kết quả đã lưu — đó là nhãn `tier1_cached`. Cả 4 gói đều chờ người xem vì chúng biên dịch hoặc tải binary lúc cài; công cụ không đoán bừa.
 
 Hội đồng muốn xem quét lần đầu thì đổi `--cache-dir D:\demo\bao-ve\scan-cache` thành `--cache-dir "$R\scan-cache"`. Lệnh chạy khoảng 2 phút 40 giây; trong lúc chờ, giải thích tầng 0, tầng 1 (OSV), tầng 2 (agent).
 

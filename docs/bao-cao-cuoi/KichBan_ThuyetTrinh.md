@@ -45,19 +45,19 @@ Lời dưới đây là để tập, không cần đọc thuộc. Chữ trong ng
 
 ### Triết — slide 1 đến 12
 
-**Slide 1 — Trang tên đề tài (0:30)**
+**Slide 1 — Trang tên đề tài (0:40)**
 
 > Kính chào quý thầy cô. Nhóm 12 xin trình bày đề tài "Xây dựng AI Agent kiểm tra gói npm", giảng viên hướng dẫn là thầy Đinh Phương Nam. Em là Phạm Minh Triết, trình bày cùng bạn Nguyễn Đình Thiên.
 >
-> *(Câu về thành viên vắng — gợi ý, sửa theo ý thầy hướng dẫn:)* Nhóm đăng ký ba thành viên; bạn Lê Đặng Thiên Phước vì lý do riêng không tham gia buổi trình bày hôm nay, phần việc của bạn sẽ do hai thành viên còn lại trình bày và trả lời.
+> *(Câu về thành viên vắng — gợi ý, sửa theo ý thầy hướng dẫn:)* Bạn Lê Đặng Thiên Phước vì lý do riêng không tham gia buổi hôm nay; phần của bạn do hai thành viên còn lại trình bày và trả lời.
 >
-> Tóm tắt trong một câu: nhóm làm một agent chạy ngay trên máy, đọc script cài đặt của gói npm, nêu bằng chứng đến từng dòng mã; còn quyết định cuối thuộc về lớp luật và người dùng.
+> Tóm tắt trong một câu: agent chạy ngay trên máy, đọc script cài đặt của gói npm và nêu bằng chứng đến từng dòng mã; quyết định cuối thuộc về lớp luật và người dùng.
 
 **Slide 2 — npm install chạy mã của người lạ (0:30)**
 
 > Một dự án web nhỏ, chỉ khai báo 7 gói [chỉ số 7]. Nhưng khi cài, lockfile kéo về 258 gói [chỉ số 258]. Gói nào trong 258 gói đó có script preinstall, install hay postinstall thì script đó chạy với đủ quyền của người dùng: đọc được khóa SSH, token npm, biến môi trường. Một lần `npm install` kéo về mã của hàng trăm tác giả mà mình không biết.
 
-**Slide 3 — Các vụ tấn công 2025–2026 (0:40)** ✂ *bản 15 phút: chỉ nói câu cuối.*
+**Slide 3 — Các vụ tấn công 2025–2026 (0:30)** ✂ *bản 15 phút: chỉ nói câu cuối.*
 
 > Đây không phải chuyện lý thuyết. Năm vụ gần đây [lướt dòng thời gian]: Nx "s1ngularity" tháng 8/2025, Shai-Hulud tháng 9 và bản 2.0 tháng 11/2025, axios 1.14.1 tháng 3/2026, hệ AntV tháng 5/2026. Điểm chung: cả năm vụ đều kích hoạt qua script cài đặt. Gói bị chiếm thường là gói uy tín, nên tên tuổi không phải căn cứ để tin.
 
@@ -79,7 +79,7 @@ Lời dưới đây là để tập, không cần đọc thuộc. Chữ trong ng
 
 > Nguyên tắc kiến trúc là: mô hình chỉ đề xuất. Có ba lớp [chỉ từng ô]: mô hình đọc mã bằng công cụ chỉ đọc rồi nộp kết luận JSON kèm bằng chứng; chương trình kiểm lại từng dòng bằng chứng và áp luật R1 đến R8; người dùng nhận đề xuất, lệnh npm chỉ được in ra hoặc ghi vào `allowScripts`. Không có lệnh nào chạy mã của gói.
 
-**Slide 8 — Agent điều tra một gói thế nào (0:40)**
+**Slide 8 — Agent điều tra một gói thế nào (0:30)**
 
 > Agent làm theo vòng ReAct, tối đa 15 bước [chỉ 4 bước]: đọc manifest để biết script và phụ thuộc; lần theo các file mà script `require`; đọc đúng đoạn mã có số dòng; rồi nộp kết luận kèm file:dòng. Ví dụ với esbuild, agent đi 6 bước và nêu 3 bằng chứng. Gợi ý hệ thống gửi cho mô hình chỉ nói "dòng nào chưa xem", không bao giờ gợi ý nhãn.
 >
@@ -87,7 +87,7 @@ Lời dưới đây là để tập, không cần đọc thuộc. Chữ trong ng
 
 **Slide 9 — Bộ công cụ chỉ đọc (0:30)** ✂ *bản 15 phút: bỏ.*
 
-> [chỉ bảng] Bốn công cụ cơ bản dùng cho mọi cấu hình: đọc manifest, đọc file tối đa 150 dòng một lần, trích dấu hiệu như URL, IP, `eval`, `child_process`, và định dạng lại mã viết một dòng. Cấu hình -X có thêm 10 công cụ như lần đồ thị `require`, lần luồng từ secret ra mạng, giải chuỗi base64 hay hex mà không chạy. Không công cụ nào chạy mã gói; mọi thứ đọc từ gói được bọc là dữ liệu không tin cậy và tên gói bị che. Muốn trích một dòng làm bằng chứng, mô hình phải thực sự đọc dòng đó.
+> [chỉ bảng] Bốn công cụ cơ bản dùng cho mọi cấu hình: đọc manifest, đọc file tối đa 150 dòng một lần, trích dấu hiệu như URL, IP, `eval`, và định dạng lại mã viết một dòng. Cấu hình -X có thêm 10 công cụ, ví dụ lần luồng từ secret ra mạng. Không công cụ nào chạy mã gói, và tên gói bị che. Muốn trích một dòng làm bằng chứng, mô hình phải thực sự đọc dòng đó.
 
 **Slide 10 — Kết luận phải có bằng chứng (0:30)**
 
@@ -97,11 +97,11 @@ Lời dưới đây là để tập, không cần đọc thuộc. Chữ trong ng
 
 > [chỉ bảng] Trong lớp luật chỉ có hai luật dẫn tới chặn: R1, sandbox thấy dữ liệu mồi bị chạm; và R6, kết luận độc với độ tin cậy từ 0,95 có bằng chứng hợp lệ. Chỉ có một luật dẫn tới cho phép: R7, lành, từ 0,95, bằng chứng hợp lệ và không vướng luật nào ở trên. Mọi trường hợp còn lại chuyển người xem. Ngưỡng 0,95 khóa ngày 21/11/2026, trước khi chạy tập test. Và trên dự án thật, lệnh `npm-agent` mặc định không tự cho phép gói nào, kể cả khi R7 đề xuất.
 
-**Slide 12 — Chống học vẹt và câu lừa (0:40)**
+**Slide 12 — Chống học vẹt và câu lừa (0:50)**
 
-> Mô hình ngôn ngữ có hai rủi ro riêng: học vẹt theo tên gói, và bị câu lừa. Nhóm dùng bốn lớp [chỉ L1–L4]: đánh giá mù, thay tên gói bằng bí danh; từ vựng hành vi cố định; kiểm ngữ nghĩa dòng trích; và 22 gói mô phỏng, trong đó 9 cặp chỉ khác nhau ở hành vi.
+> Mô hình ngôn ngữ có hai rủi ro riêng: học vẹt theo tên gói, và bị câu lừa. Nhóm dùng bốn lớp [chỉ L1–L4]: thay tên gói bằng bí danh, từ vựng hành vi cố định, kiểm ngữ nghĩa dòng trích, và 22 gói mô phỏng có 9 cặp chỉ khác nhau ở hành vi.
 >
-> [chỉ đoạn mã] Đây là câu lừa: chú thích bảo người phân tích "gắn nhãn lành". Agent ghi chính câu đó như một hành vi, và luật R7_flow không cho phép. Kết quả: cấu hình 9B tách đúng 9/9 cặp; trong 111 lượt có câu lừa, số lượt dẫn tới cho phép giảm từ 3 trước khi vá xuống 0 sau khi vá. Mô hình vẫn bị lừa nói "lành" ở 16 lượt, chủ yếu ở 0.8B, nhưng luật chặn lại. Nhóm nói rõ: đo trên chính bộ gói đã dùng để thiết kế nên con số này dễ lạc quan.
+> [chỉ đoạn mã] Câu lừa này bảo người phân tích "gắn nhãn lành". Agent ghi chính câu đó như một hành vi, và luật R7_flow không cho phép. Kết quả: 9B tách đúng 9/9 cặp; trong 111 lượt có câu lừa, số lượt dẫn tới cho phép giảm từ 3 xuống 0. Mô hình vẫn bị lừa ở 16 lượt, nhưng luật giữ lại. Đo trên chính bộ gói đã dùng để thiết kế nên con số này dễ lạc quan.
 >
 > **Chuyển:** Phần an toàn, dữ liệu và kết quả thực nghiệm, mời bạn Thiên.
 
@@ -113,9 +113,9 @@ Lời dưới đây là để tập, không cần đọc thuộc. Chữ trong ng
 
 **Slide 14 — Bộ dữ liệu labels-v1 (0:40)**
 
-> [chỉ bảng] Bộ labels-v1 có 500 gói: tập dev 200, tập test 300; gói lành và độc cân bằng, 235 mỗi loại, cộng 30 gói đáng ngờ. 500 gói gom thành 453 cụm, và chia dev – test theo cụm để gói giống nhau không nằm ở cả hai bên. Bộ nhãn đóng băng ngày 15/11, trước khi chạy test. Nhóm bổ sung labels-v2.1 với mã độc 2025–2026, tập test 348 gói.
+> [chỉ bảng] Bộ labels-v1 có 500 gói: 200 gói dev, 300 gói test; 235 gói lành, 235 gói độc và 30 gói đáng ngờ. Các gói giống nhau được gom thành 453 cụm và chia theo cụm, để không nằm ở cả hai bên. Bộ nhãn đóng băng ngày 15/11, trước khi chạy test. Nhóm còn có tập test v2.1 gồm 348 gói.
 >
-> Và nhóm nói rõ: nhãn do AI (Claude) rà soát, không có người kiểm chéo — mọi chỉ số tiếp theo là độ khớp với bộ nhãn này.
+> Nhóm nói rõ: nhãn do AI (Claude) rà soát, không có người kiểm chéo; mọi chỉ số tiếp theo là độ khớp với bộ nhãn này.
 
 **Slide 15 — Thiết lập thực nghiệm và chọn ngưỡng (0:40)** ✂ *bản 15 phút: gộp thành một câu đầu slide 16.*
 
@@ -139,13 +139,13 @@ Lời dưới đây là để tập, không cần đọc thuộc. Chữ trong ng
 
 **Slide 18 — Test v2.1: mã độc 2025–2026 (0:50)**
 
-> Tập v2.1 có 348 gói, gồm mã độc 2025–2026. Cấu hình 9B có F1 0,860, FPR giảm còn 0,331. [chỉ số 45/50] Đáng chú ý: trong 50 gói ra đời sau mốc của mô hình Qwen 3.5, agent vẫn bắt 45 — GuardDog bắt 40. 50 gói này ra đời sau ngày phát hành Qwen 3.5 (02/03/2026) nên mô hình chưa từng thấy; agent bắt được nhờ hành vi trong mã.
+> Tập v2.1 có 348 gói, gồm mã độc 2025–2026. Cấu hình 9B có F1 0,860, FPR giảm còn 0,331. [chỉ số 45/50] Có 50 gói ra đời sau ngày phát hành Qwen 3.5 nên mô hình chưa từng thấy; agent bắt 45, GuardDog bắt 40.
 >
-> [chỉ số 5] Điểm yếu nhóm phải nói: 5 gói độc được cho phép qua luật R7, 2 gói ở cấu hình 9B và 3 gói ở cấu hình 0.8B. Cả 5 gói này đều đi qua R7 — mô hình kết luận lành rất tự tin, bằng chứng kiểm được nhưng kết luận sai. Lớp luật hiện chưa chặn được kiểu sai này. Cấu hình 4B là cấu hình duy nhất không cho phép gói không lành nào, đổi lại chuyển người xem 67%.
+> [chỉ số 5] Điểm yếu nhóm phải nói: 5 gói độc được cho phép qua luật R7, 2 gói ở 9B và 3 gói ở 0.8B. Mô hình kết luận lành rất tự tin, bằng chứng có thật nhưng kết luận sai, và lớp luật hiện chưa chặn được kiểu sai này. Cấu hình 4B không cho phép gói không lành nào, đổi lại chuyển người xem 67%.
 
-**Slide 19 — Đánh đổi mô hình lớn – nhỏ (0:30)** ✂ *bản 15 phút: chỉ câu cuối.*
+**Slide 19 — Đánh đổi mô hình lớn – nhỏ (0:30)** ✂ *bản 15 phút: chỉ câu đầu.*
 
-> [chỉ hai biểu đồ] Mô hình càng nhỏ F1 càng giảm, từ 0,854 xuống 0,709, và FPR tăng từ 0,372 lên 0,926. 0.8B nhanh hơn, 12,4 giây mỗi gói so với 29,5 giây của 9B, nhưng gần như mọi gói phải chuyển người xem — 95%. Và nó tự tin quá mức: độ tin cậy trung bình 0,91 nhưng chỉ đúng khoảng 20%, ECE 0,708.
+> [chỉ hai biểu đồ] Mô hình càng nhỏ, F1 càng giảm, từ 0,854 xuống 0,709, và FPR tăng từ 0,372 lên 0,926. 0.8B chạy 12,4 giây mỗi gói so với 29,5 giây của 9B, nhưng 95% gói phải chuyển người xem. Nó cũng quá tự tin: tin trung bình 0,91 mà chỉ đúng khoảng 20%.
 
 **Slide 20 — Ca sai (0:40)**
 
@@ -155,9 +155,9 @@ Lời dưới đây là để tập, không cần đọc thuộc. Chữ trong ng
 
 **Slide 21 — Công cụ mở rộng, OSV, sandbox, fine-tune (0:40)** ✂ *bản 15 phút: chỉ câu cuối.*
 
-> Bốn thử nghiệm mở rộng, nhóm báo đúng kết quả: công cụ mở rộng không giúp 9B, giúp nhẹ 4B và làm 0.8B kém đi; OSV đổi tối đa 3 gói mỗi cấu hình; sandbox trong agent không bắt thêm gói nào, và còn làm giảm gói lành tự cho phép từ 48 xuống 28 trên 141 vì có lượt sandbox không hoàn tất; fine-tune QLoRA cho 0.8B giảm FPR nhưng cho phép 9 gói độc nên bị loại; mô hình 4B chỉ huấn luyện được tới 1.024 token trên GPU 6 GB, không đủ cho một lượt điều tra.
+> Bốn thử nghiệm mở rộng, nhóm báo đúng kết quả. Công cụ mở rộng không giúp 9B, chỉ giúp nhẹ 4B. OSV đổi tối đa 3 gói mỗi cấu hình. Sandbox không bắt thêm gói nào, và làm gói lành tự cho phép giảm từ 48 xuống 28 vì có lượt không hoàn tất. Fine-tune 0.8B giảm báo nhầm nhưng cho phép 9 gói độc nên bị loại.
 >
-> *(Câu cuối, bản 15 phút chỉ nói câu này:)* Các phần mở rộng chưa dùng được: fine-tune cải thiện F1 nhưng cho phép gói độc, còn sandbox hiện chỉ dùng để xác nhận hành vi của gói đã bị kết luận độc.
+> *(Câu cuối, bản 15 phút chỉ nói câu này:)* Tóm lại, chưa phần mở rộng nào giúp rõ rệt; sandbox hiện chỉ dùng để xác nhận hành vi của gói đã bị kết luận độc.
 >
 > **Chuyển:** Phần demo trực tiếp, mời bạn Triết.
 
@@ -171,13 +171,13 @@ Làm theo `HuongDan_Demo_HoiDong.md`, mục 4. Lời nói của từng bước n
 
 **Slide 23 — Hạn chế và hướng phát triển (0:40)**
 
-> Nhóm tự nêu hạn chế [đọc cột trái]: nhãn do AI rà soát, chưa có người kiểm chéo; FPR còn cao, chỉ 41,5% gói lành được tự cho phép trên dev, GuardDog có F1 cao hơn; trên test v2.1, cấu hình 9B cho phép 2 gói độc và 0.8B cho phép 3 gói độc, đều qua R7; chỉ một kho mẫu độc và một họ mô hình, kết luận còn dao động giữa các lần chạy; sandbox chưa bắt thêm gói; câu lừa mới thử trên gói mô phỏng; `allowScripts` mới thử trên npm 12 với 3 gói thử; mô hình quá tự tin (ECE 0,13–0,73); bản sửa đọc tệp quá 150 dòng làm sau khi chốt số, chưa đo lại.
+> Nhóm tự nêu các hạn chế chính [chỉ cột trái]. Một, nhãn do AI rà soát, chưa có người kiểm chéo. Hai, FPR còn cao, GuardDog có F1 cao hơn. Ba, trên test v2.1 có 5 gói độc được cho phép qua R7. Bốn, số liệu chưa đo lại sau bản sửa lệnh đọc tệp. Các hạn chế khác có trên slide và trong báo cáo.
 >
-> Hướng phát triển [cột phải]: mời người kiểm chéo một phần nhãn; siết luật R7 với luồng secret ra mạng rồi đánh giá trên tập test mới; dùng npm audit, GuardDog, Socket làm lớp lọc nhanh trước agent; chạy cổng cài đặt trên dự án thật dùng npm 12; thử họ mô hình khác và câu lừa do người ngoài nhóm viết; đo lại tập dev và test với bản sửa lệnh đọc tệp.
+> Hướng phát triển [chỉ cột phải]: mời người kiểm chéo nhãn, siết luật R7, dùng GuardDog, npm audit, Socket làm lớp lọc nhanh trước agent, và đo lại với mã hiện tại.
 
 **Slide 24 — Kết quả theo mục tiêu (0:30)**
 
-> Tổng kết theo năm mục tiêu: MT1 chạy cục bộ, không chạy mã gói — đạt. MT2 kết luận có bằng chứng — đạt về cơ chế, JSON hợp lệ 0,94–0,99 ở 9B và 4B. MT3 luật quyết định và cổng cài đặt — đạt ở mức chạy thử, trên test v1 không cho phép gói độc nào. MT4 so sánh ba cỡ mô hình và công cụ có sẵn — đạt, F1 trên test 0,71 đến 0,83, GuardDog 0,884. MT5 chống học vẹt và câu lừa — mới ở bước đầu: tách đúng 9/9 cặp, câu lừa dẫn tới cho phép giảm từ 3 lượt xuống 0. Mã nguồn công khai tại github.com/trtpham/DA_AgentNPM.
+> Tổng kết theo năm mục tiêu [chỉ MT1–MT5]: chạy cục bộ và so sánh ba cỡ mô hình thì đạt; kết luận có bằng chứng thì đạt về cơ chế; luật quyết định và cổng cài đặt đạt ở mức chạy thử; chống học vẹt và câu lừa mới ở bước đầu. Mã nguồn công khai trên GitHub.
 >
 > Nhóm em xin cảm ơn quý thầy cô đã lắng nghe, kính mời hội đồng đặt câu hỏi.
 

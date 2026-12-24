@@ -1,6 +1,6 @@
 # Chuẩn bị bảo vệ — Xây dựng AI Agent kiểm tra gói npm
 
-Tài liệu tập trình bày theo slide `DACN_Nhom12_Slide.pptx` (24 slide) và video `DACN_Nhom12_Demo.mp4`. Lời nói chi tiết cho từng slide nằm trong phần ghi chú (Notes) của file slide. Số liệu khớp Chương 4 và Kết luận của báo cáo cuối.
+Tài liệu tập trình bày theo slide `DACN_Nhom12_Slide.pptx` (24 slide) và video `DACN_Nhom12_Demo.mp4`. Lời nói chi tiết cho từng slide nằm trong `KichBan_ThuyetTrinh.md`; phần ghi chú (Notes) của file slide chỉ nhắc ngắn. Số liệu khớp Chương 4 và Kết luận của báo cáo cuối.
 
 ## 1. Phân bổ thời gian (cập nhật 22/12/2026: hai người trình bày)
 
