@@ -1,0 +1,4 @@
+Lato: Copyright (c) 2010-2011 Łukasz Dziedzic, giấy phép SIL Open Font License 1.1 (https://openfontlicense.org).
+Roboto Condensed: Copyright 2015 Google Inc., giấy phép Apache License 2.0 (https://www.apache.org/licenses/LICENSE-2.0).
+Các tệp woff2 ở đây đã lược bớt, chỉ còn ký tự tiếng Việt và tiếng Anh.
+Dela Gothic One, Patrick Hand: lấy từ gói npm @fontsource, giấy phép SIL Open Font License 1.1.

@@ -1,0 +1,7 @@
+{
+  "name": "@bookhub/e2e",
+  "version": "1.4.0",
+  "private": true,
+  "scripts": { "test": "cypress run", "open": "cypress open" },
+  "devDependencies": { "cypress": "^13.17.0" }
+}

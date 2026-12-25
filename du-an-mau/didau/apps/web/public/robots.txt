@@ -1,0 +1,6 @@
+User-agent: *
+Disallow: /dieu-hanh
+Disallow: /huong-dan-vien
+Disallow: /dat-cho
+Disallow: /chuyen-di
+Disallow: /tai-khoan

@@ -1,0 +1,22 @@
+{
+  "name": "didau",
+  "version": "2.1.0",
+  "private": true,
+  "description": "Đi Đâu: đặt tour trong nước, điều hành đoàn và cổng dành cho hướng dẫn viên",
+  "workspaces": ["apps/*", "packages/*", "e2e"],
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "build": "nx run-many -t build",
+    "test": "node --test \"packages/rules/src/*.test.js\"",
+    "test:api": "nx run @didau/api:test",
+    "test:e2e": "npm test -w e2e",
+    "lint": "biome check .",
+    "prepare": "lefthook install"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^1.9.4",
+    "lefthook": "^1.10.1",
+    "nx": "^20.3.0",
+    "typescript": "^5.7.2"
+  }
+}

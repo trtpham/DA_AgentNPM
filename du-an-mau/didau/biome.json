@@ -1,0 +1,9 @@
+{
+  "$schema": "https://biomejs.dev/schemas/1.9.4/schema.json",
+  "files": { "ignore": ["node_modules", "dist", ".nuxt", ".output", "package-lock.json", "apps/web/public"] },
+  "formatter": { "enabled": false },
+  "organizeImports": { "enabled": false },
+  "linter": { "rules": { "recommended": true, "style": { "noNonNullAssertion": "off", "useImportType": "off", "noParameterAssign": "off" }, "suspicious": { "noExplicitAny": "error", "noAssignInExpressions": "off" }, "complexity": { "noForEach": "off" } } },
+  "javascript": { "parser": { "unsafeParameterDecoratorsEnabled": true } },
+  "overrides": [{ "include": ["packages/rules/src/scene.js"], "linter": { "rules": { "style": { "useTemplate": "off" } } } }, { "include": ["*.vue"], "linter": { "rules": { "correctness": { "noUnusedVariables": "off", "noUnusedImports": "off" }, "style": { "useConst": "off" } } } }]
+}

@@ -6,7 +6,7 @@ Agent chạy cục bộ (Ollama) đọc install script của gói npm, kết lu�
 
 **Thành viên:** TV1 Lê Đặng Thiên Phước (dữ liệu) · TV2 Phạm Minh Triết (lõi agent, PO) · TV3 Nguyễn Đình Thiên (sandbox, đo lường)
 
-**Bản nộp:** báo cáo cuối, slide, video demo và tài liệu bảo vệ nằm ở [`docs/bao-cao-cuoi/`](docs/bao-cao-cuoi/).
+**Bản nộp:** báo cáo cuối, slide, video demo và tài liệu bảo vệ nằm ở [`docs/bao-cao-cuoi/`](docs/bao-cao-cuoi/). Hai dự án mẫu dùng để quét thử nằm ở [`du-an-mau/`](du-an-mau/).
 
 [English](#english) · [Cài đặt](#cài-đặt) · [Dùng](#dùng) · [Giới hạn](#giới-hạn) · [Phát triển](#phát-triển)
 

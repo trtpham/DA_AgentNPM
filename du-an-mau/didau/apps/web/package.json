@@ -1,0 +1,30 @@
+{
+  "name": "@didau/web",
+  "version": "2.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "nuxt dev",
+    "build": "nuxt build",
+    "start": "node .output/server/index.mjs"
+  },
+  "dependencies": {
+    "@didau/rules": "*",
+    "@fontsource/dela-gothic-one": "^5.3.1",
+    "@fontsource/patrick-hand": "^5.3.1",
+    "@nuxt/image": "^1.8.1",
+    "@sentry/nuxt": "^8.47.0",
+    "@vueuse/nuxt": "^12.3.0",
+    "chart.js": "^4.4.7",
+    "core-js": "^3.39.0",
+    "nuxt": "^3.15.0",
+    "three": "^0.188.0",
+    "vue": "^3.5.13",
+    "vue-chartjs": "^5.3.2",
+    "vue-router": "^4.5.0"
+  },
+  "devDependencies": {
+    "@types/three": "^0.188.0",
+    "vue-tsc": "^2.2.0"
+  }
+}

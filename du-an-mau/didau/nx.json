@@ -1,0 +1,9 @@
+{
+  "$schema": "./node_modules/nx/schemas/nx-schema.json",
+  "namedInputs": { "default": ["{projectRoot}/**/*", "!{projectRoot}/dist/**", "!{projectRoot}/.output/**"] },
+  "targetDefaults": {
+    "build": { "dependsOn": ["^build"], "inputs": ["default", "^default"], "outputs": ["{projectRoot}/dist", "{projectRoot}/.output"], "cache": true },
+    "test": { "dependsOn": ["build"] }
+  },
+  "analytics": false
+}

@@ -1,0 +1,21 @@
+name: Kiểm tra
+on:
+  push: { branches: [main] }
+  pull_request:
+permissions: { contents: read }
+
+jobs:
+  kiem:
+    runs-on: ubuntu-latest
+    services:
+      mongo: { image: mongo:6.0, ports: ['27017:27017'] }
+    env: { NX_DAEMON: 'false', NUXT_TELEMETRY_DISABLED: '1', MONGO_TEST_URL: mongodb://localhost:27017/didau-test }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci --ignore-scripts
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+      - run: npm run test:api

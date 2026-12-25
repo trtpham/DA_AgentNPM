@@ -1,0 +1,45 @@
+name: didau
+
+x-api: &api
+  image: didau-api
+  pull_policy: never
+  environment:
+    MONGO_URL: mongodb://db:27017/didau
+    SMTP_URL: smtp://mail:1025
+    SITE_URL: http://localhost:8090
+    APP_SECRET: ${APP_SECRET:?Chép .env.example thành .env trước}
+
+services:
+  db:
+    image: mongo:6.0
+    volumes: [data:/data/db]
+    healthcheck: { test: [CMD, mongosh, --quiet, --eval, 'db.runCommand({ ping: 1 }).ok'], interval: 5s, retries: 20 }
+    restart: unless-stopped
+
+  mail:
+    image: axllent/mailpit
+    ports: ['127.0.0.1:8026:8025']
+    restart: unless-stopped
+
+  setup:
+    <<: *api
+    build: { context: ., target: api }
+    command: [node, apps/api/dist/seed.js]
+    depends_on: { db: { condition: service_healthy } }
+
+  api:
+    <<: *api
+    depends_on: { setup: { condition: service_completed_successfully } }
+    healthcheck: { test: [CMD, curl, -fsS, 'http://localhost:4100/api/health'], interval: 5s, retries: 20 }
+    restart: unless-stopped
+
+  web:
+    build: { context: ., target: web }
+    image: didau-web
+    environment: { NUXT_API_BASE: http://api:4100 }
+    ports: ['127.0.0.1:8090:3000']
+    depends_on: { api: { condition: service_healthy } }
+    restart: unless-stopped
+
+volumes:
+  data:

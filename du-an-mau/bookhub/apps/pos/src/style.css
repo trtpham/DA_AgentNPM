@@ -1,0 +1,22 @@
+* { box-sizing: border-box; }
+body { margin: 0; font: 16px 'Segoe UI', sans-serif; color: #1c1917; background: #faf7f2; }
+[hidden] { display: none !important; }
+#login { max-width: 320px; margin: 18vh auto; display: grid; gap: 14px; }
+label { display: grid; gap: 4px; }
+input { padding: 10px; font: inherit; border: 1px solid #a8a29e; border-radius: 4px; }
+button { padding: 10px 16px; font: inherit; font-weight: 600; color: #fff; background: #9a3412; border: 0; border-radius: 4px; }
+button:disabled { background: #a8a29e; }
+[role='alert'] { margin: 0; color: #b91c1c; }
+main { display: grid; grid-template: auto 1fr / 1fr 320px; height: 100vh; }
+header { grid-column: 1 / -1; display: flex; justify-content: space-between; padding: 12px 20px; color: #fff; background: #1c1917; }
+section { padding: 20px; overflow: auto; }
+#search { width: 100%; font-size: 20px; }
+#found { margin: 0; padding: 0; list-style: none; }
+#found button { width: 100%; text-align: left; color: inherit; background: #fff; border-bottom: 1px solid #e7e5e4; border-radius: 0; }
+table { width: 100%; margin-top: 20px; border-collapse: collapse; }
+th, td { padding: 10px 6px; text-align: left; border-bottom: 1px solid #d6d3d1; }
+td input { width: 80px; }
+aside { display: grid; align-content: start; gap: 14px; padding: 20px; background: #fff; }
+aside p { margin: 0; }
+output { font-size: 36px; font-weight: 700; }
+#pay { padding: 16px; font-size: 20px; }

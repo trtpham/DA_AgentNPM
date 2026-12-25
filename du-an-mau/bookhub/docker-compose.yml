@@ -1,0 +1,66 @@
+name: bookhub
+
+x-app: &app
+  image: bookhub-app
+  pull_policy: never
+  environment: &env
+    DATABASE_URL: postgresql://bookhub:bookhub@db:5432/bookhub
+    REDIS_URL: redis://redis:6379
+    SMTP_URL: smtp://mail:1025
+    API_URL: http://api:4000
+    PUBLIC_URL: http://localhost:8080
+    STORAGE_DIR: /storage
+    JWT_SECRET: ${JWT_SECRET:?Chép .env.example thành .env trước}
+    WORKER_TOKEN: ${WORKER_TOKEN:?Chép .env.example thành .env trước}
+  volumes: [storage:/storage]
+  restart: unless-stopped
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment: { POSTGRES_USER: bookhub, POSTGRES_PASSWORD: bookhub, POSTGRES_DB: bookhub }
+    volumes: [data:/var/lib/postgresql/data]
+    healthcheck: { test: [CMD-SHELL, pg_isready -U bookhub], interval: 3s, retries: 20 }
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    command: [redis-server, --appendonly, 'yes']
+    volumes: [queue:/data]
+    healthcheck: { test: [CMD, redis-cli, ping], interval: 3s, retries: 20 }
+    restart: unless-stopped
+
+  mail:
+    image: axllent/mailpit
+    ports: ['127.0.0.1:8025:8025']
+    restart: unless-stopped
+
+  setup:
+    <<: *app
+    build: { context: ., target: app }
+    command: sh -c "npx prisma db push --schema services/api/prisma/schema.prisma --skip-generate && npx tsx services/api/prisma/seed.ts"
+    depends_on: { db: { condition: service_healthy }, redis: { condition: service_healthy } }
+    restart: 'no'
+
+  api:
+    <<: *app
+    command: npx tsx services/api/src/server.ts
+    depends_on: { setup: { condition: service_completed_successfully } }
+    healthcheck: { test: [CMD, curl, -fsS, 'http://localhost:4000/health'], interval: 5s, retries: 20 }
+
+  worker:
+    <<: *app
+    command: npx tsx services/worker/src/index.ts
+    depends_on: { api: { condition: service_healthy } }
+
+  web:
+    build: { context: ., target: web }
+    image: bookhub-web
+    ports: ['127.0.0.1:8080:80']
+    depends_on: { api: { condition: service_healthy } }
+    restart: unless-stopped
+
+volumes:
+  data:
+  queue:
+  storage:

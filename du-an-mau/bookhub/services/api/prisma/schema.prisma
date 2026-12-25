@@ -1,0 +1,522 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  CUSTOMER
+  STAFF
+  ADMIN
+}
+
+model User {
+  id           String          @id @default(cuid())
+  email        String          @unique
+  passwordHash String
+  name         String
+  phone        String?
+  role         Role            @default(CUSTOMER)
+  points       Int             @default(0)
+  disabled     Boolean         @default(false)
+  verifiedAt   DateTime?
+  /// Phiên đăng nhập cấp trước thời điểm này không còn hiệu lực.
+  passwordAt   DateTime        @default(now())
+  createdAt    DateTime        @default(now())
+  addresses    Address[]
+  orders       Order[]
+  reviews      Review[]
+  wishlist     Wish[]
+  returns      ReturnRequest[]
+  notices      Notice[]
+  alerts       StockAlert[]
+  chat         ChatLine[]
+  pointLog     PointEntry[]
+  /// Số cuốn muốn đọc trong năm; 0 là chưa đặt.
+  yearGoal     Int             @default(0)
+  /// Mã trong liên kết chia sẻ danh sách yêu thích; bỏ trống là không chia sẻ.
+  shareCode    String?
+  readings     Reading[]
+  readingLog   ReadingLog[]
+  questions    Question[]
+  votes        ReviewVote[]
+  seats        EventSeat[]
+  follows      AuthorFollow[]
+
+  @@index([shareCode])
+}
+
+model Address {
+  id        String  @id @default(cuid())
+  user      User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId    String
+  recipient String
+  phone     String
+  province  String
+  ward      String
+  street    String
+  isDefault Boolean @default(false)
+
+  @@index([userId])
+}
+
+model Category {
+  id    String @id @default(cuid())
+  slug  String @unique
+  name  String
+  books Book[]
+}
+
+model Book {
+  id           String      @id @default(cuid())
+  isbn         String      @unique
+  slug         String      @unique
+  title        String
+  author       String
+  searchText   String
+  publisher    String      @default("")
+  year         Int?
+  pages        Int?
+  grams        Int         @default(300)
+  description  String      @default("")
+  /// Phần giới thiệu dài hiện ở trang sách.
+  about        String      @default("")
+  /// Cuốn này hợp với ai.
+  fit          String      @default("")
+  /// Nhãn sở thích, xem packages/shared/src/taste.js.
+  tags         String[]    @default([])
+  /// Điểm trung bình và số lượt đánh giá đã duyệt, tính lại mỗi khi duyệt.
+  rating       Float       @default(0)
+  ratingCount  Int         @default(0)
+  /// Đoạn đọc thử, các trang cách nhau bằng một dòng "---".
+  sample       String      @default("")
+  price        Int
+  salePrice    Int?
+  saleEndsAt   DateTime?
+  featured     Boolean     @default(false)
+  cost         Int         @default(0)
+  stock        Int         @default(0)
+  sold         Int         @default(0)
+  leadTimeDays Int         @default(5)
+  packSize     Int         @default(10)
+  coverVersion Int         @default(0)
+  active       Boolean     @default(true)
+  category     Category    @relation(fields: [categoryId], references: [id])
+  categoryId   String
+  createdAt    DateTime    @default(now())
+  lines        OrderLine[]
+  reviews      Review[]
+  wishes       Wish[]
+  moves        StockMove[]
+  purchases    PurchaseLine[]
+  alerts       StockAlert[]
+  collections  CollectionBook[]
+  readings     Reading[]
+  questions    Question[]
+  events       Event[]
+
+  @@index([categoryId, active])
+  @@index([sold])
+}
+
+model Review {
+  id        String   @id @default(cuid())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId    String
+  book      Book     @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  bookId    String
+  rating    Int
+  comment   String
+  status    String   @default("pending")
+  /// Lời đáp của nhà sách.
+  reply     String?
+  repliedAt DateTime?
+  createdAt DateTime @default(now())
+  votes     ReviewVote[]
+
+  @@unique([userId, bookId])
+  @@index([bookId, status])
+}
+
+/// Khách bấm "Hữu ích" cho một đánh giá.
+model ReviewVote {
+  user     User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId   String
+  review   Review @relation(fields: [reviewId], references: [id], onDelete: Cascade)
+  reviewId String
+
+  @@id([userId, reviewId])
+  @@index([reviewId])
+}
+
+model Wish {
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId    String
+  book      Book     @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  bookId    String
+  /// Giá lúc lưu, để biết sách đã giảm bao nhiêu.
+  savedPrice Int     @default(0)
+  createdAt DateTime @default(now())
+
+  @@id([userId, bookId])
+}
+
+model Coupon {
+  code       String    @id
+  type       String
+  value      Int
+  minimum    Int       @default(0)
+  cap        Int?
+  usageLimit Int?
+  used       Int       @default(0)
+  active     Boolean   @default(true)
+  expiresAt  DateTime?
+}
+
+model Order {
+  id             String          @id @default(cuid())
+  code           String          @unique
+  user           User            @relation(fields: [userId], references: [id])
+  userId         String
+  status         String          @default("pending")
+  payment        String
+  subtotal       Int
+  discount       Int
+  pointsUsed     Int             @default(0)
+  pointsDiscount Int             @default(0)
+  shipping       Int
+  total          Int
+  couponCode     String?
+  address        Json
+  note           String          @default("")
+  gift           Boolean         @default(false)
+  giftNote       String          @default("")
+  carrier        String?
+  trackingCode   String?
+  hasInvoice     Boolean         @default(false)
+  /// Mã do máy quầy sinh ra; gửi lại cùng mã thì không tạo đơn thứ hai.
+  clientRef      String?         @unique
+  createdAt      DateTime        @default(now())
+  paidAt         DateTime?
+  deliveredAt    DateTime?
+  lines          OrderLine[]
+  events         OrderEvent[]
+  returns        ReturnRequest[]
+
+  @@index([userId, createdAt])
+  @@index([status, createdAt])
+}
+
+model OrderLine {
+  id       String @id @default(cuid())
+  order    Order  @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  orderId  String
+  book     Book   @relation(fields: [bookId], references: [id])
+  bookId   String
+  title    String
+  price    Int
+  cost     Int
+  quantity Int
+
+  @@index([orderId])
+  @@index([bookId])
+}
+
+model OrderEvent {
+  id        String   @id @default(cuid())
+  order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  orderId   String
+  status    String
+  actor     String
+  createdAt DateTime @default(now())
+
+  @@index([orderId])
+}
+
+model ReturnRequest {
+  id        String   @id @default(cuid())
+  order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  orderId   String
+  user      User     @relation(fields: [userId], references: [id])
+  userId    String
+  reason    String
+  items     Json
+  amount    Int
+  restock   Boolean
+  status    String   @default("pending")
+  createdAt DateTime @default(now())
+}
+
+model StockMove {
+  id        String   @id @default(cuid())
+  book      Book     @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  bookId    String
+  quantity  Int
+  reason    String
+  actor     String
+  createdAt DateTime @default(now())
+
+  @@index([bookId, createdAt])
+}
+
+/// Thông báo hiện trong tài khoản khách.
+model Notice {
+  id        String    @id @default(cuid())
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId    String
+  title     String
+  body      String
+  link      String?
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId, createdAt])
+}
+
+/// Khách chờ sách có hàng trở lại.
+model StockAlert {
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId    String
+  book      Book     @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  bookId    String
+  createdAt DateTime @default(now())
+
+  @@id([userId, bookId])
+}
+
+/// Trò chuyện giữa một khách và cửa hàng; mỗi khách có một cuộc trò chuyện.
+model ChatLine {
+  id        String   @id @default(cuid())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId    String
+  staff     String?
+  body      String
+  seen      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
+  @@index([seen, staff])
+}
+
+model PointEntry {
+  id        String   @id @default(cuid())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId    String
+  delta     Int
+  reason    String
+  createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
+}
+
+model Post {
+  id          String    @id @default(cuid())
+  slug        String    @unique
+  title       String
+  excerpt     String
+  body        String
+  author      String
+  publishedAt DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@index([publishedAt])
+}
+
+/// Thư khách gửi từ trang liên hệ.
+model Message {
+  id        String    @id @default(cuid())
+  name      String
+  email     String
+  topic     String
+  body      String
+  reply     String?
+  repliedBy String?
+  repliedAt DateTime?
+  createdAt DateTime  @default(now())
+}
+
+model Subscriber {
+  email     String   @id
+  createdAt DateTime @default(now())
+}
+
+model Supplier {
+  id        String     @id @default(cuid())
+  name      String     @unique
+  contact   String     @default("")
+  phone     String     @default("")
+  email     String     @default("")
+  address   String     @default("")
+  active    Boolean    @default(true)
+  purchases Purchase[]
+}
+
+model Purchase {
+  id         String         @id @default(cuid())
+  code       String         @unique
+  supplier   Supplier       @relation(fields: [supplierId], references: [id])
+  supplierId String
+  status     String         @default("ordered")
+  note       String         @default("")
+  createdBy  String
+  createdAt  DateTime       @default(now())
+  receivedAt DateTime?
+  lines      PurchaseLine[]
+
+  @@index([status, createdAt])
+}
+
+model PurchaseLine {
+  id         String   @id @default(cuid())
+  purchase   Purchase @relation(fields: [purchaseId], references: [id], onDelete: Cascade)
+  purchaseId String
+  book       Book     @relation(fields: [bookId], references: [id])
+  bookId     String
+  quantity   Int
+  cost       Int
+}
+
+/// Tủ sách theo chủ đề do nhà sách chọn.
+model Collection {
+  id        String           @id @default(cuid())
+  slug      String           @unique
+  title     String
+  intro     String
+  /// Tên họa tiết vẽ ở đầu trang, trùng với đường dẫn thể loại.
+  art       String           @default("van-hoc-viet-nam")
+  featured  Boolean          @default(true)
+  createdAt DateTime         @default(now())
+  updatedAt DateTime         @updatedAt
+  books     CollectionBook[]
+}
+
+model CollectionBook {
+  collection   Collection @relation(fields: [collectionId], references: [id], onDelete: Cascade)
+  collectionId String
+  book         Book       @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  bookId       String
+  /// Vì sao cuốn này có mặt trong tủ.
+  note         String     @default("")
+  position     Int        @default(0)
+
+  @@id([collectionId, bookId])
+}
+
+/// Tủ sách cá nhân: muốn đọc, đang đọc, đã đọc.
+model Reading {
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId     String
+  book       Book      @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  bookId     String
+  status     String    @default("want")
+  page       Int       @default(0)
+  note       String    @default("")
+  finishedAt DateTime?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  @@id([userId, bookId])
+}
+
+/// Số trang đọc mỗi ngày, vẽ thành lịch đọc.
+model ReadingLog {
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId String
+  day    String
+  pages  Int
+
+  @@id([userId, day])
+}
+
+/// Câu hỏi của khách ở trang sách.
+model Question {
+  id         String    @id @default(cuid())
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId     String
+  book       Book      @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  bookId     String
+  body       String
+  answer     String?
+  answeredBy String?
+  answeredAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([bookId, createdAt])
+  @@index([answeredAt])
+}
+
+/// Hồ sơ tác giả; tên trùng với cột author của sách.
+model AuthorProfile {
+  name    String @id
+  country String @default("")
+  life    String @default("")
+  bio     String @default("")
+}
+
+model AuthorFollow {
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId    String
+  author    String
+  createdAt DateTime @default(now())
+
+  @@id([userId, author])
+  @@index([author])
+}
+
+model Event {
+  id        String      @id @default(cuid())
+  slug      String      @unique
+  title     String
+  excerpt   String
+  body      String
+  kind      String
+  place     String
+  startsAt  DateTime
+  minutes   Int         @default(90)
+  seats     Int
+  /// Tổng số chỗ đã giữ; chỉ đổi bằng câu lệnh có điều kiện để không vượt số chỗ.
+  taken     Int         @default(0)
+  art       String      @default("van-hoc-viet-nam")
+  book      Book?       @relation(fields: [bookId], references: [id], onDelete: SetNull)
+  bookId    String?
+  published Boolean     @default(true)
+  createdAt DateTime    @default(now())
+  guests    EventSeat[]
+
+  @@index([startsAt])
+}
+
+model EventSeat {
+  event     Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  eventId   String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId    String
+  guests    Int
+  createdAt DateTime @default(now())
+
+  @@id([eventId, userId])
+}
+
+/// Một dòng duy nhất, id luôn là "shop".
+model Setting {
+  id           String @id @default("shop")
+  announcement String @default("")
+  hotline      String @default("")
+  email        String @default("")
+  address      String @default("")
+  hours        String @default("")
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  actor     String
+  action    String
+  target    String
+  detail    Json?
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+}

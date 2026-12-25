@@ -1,0 +1,5 @@
+pre-commit:
+  parallel: true
+  commands:
+    kiem-ma: { glob: '*.{js,mjs,ts,vue,json}', run: npx biome check {staged_files} }
+    luat-nghiep-vu: { glob: 'packages/rules/**', run: npm test }
