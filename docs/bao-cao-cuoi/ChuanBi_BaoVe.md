@@ -39,7 +39,7 @@ Không chạy mã độc trước hội đồng: demo chỉ dùng dự án mẫu
 | --- | --- |
 | Vì sao không dùng GPT hoặc Claude trên đám mây? | Mã gói và secret không rời máy, đỡ chi phí, tái hiện được. Tầng 1 chỉ gửi `tên@phiên_bản` của gói có hook để tra OSV. |
 | Mô hình nói "an toàn 95%" có tin được không? | Không tin trực tiếp: ECE 0,13–0,73, F1 không đổi theo ngưỡng. Quyết định do luật kiểm bằng chứng. |
-| Nhãn có đáng tin không? | Nhãn do AI (Claude) rà soát, không độc lập; đã ghi ở mục 4.1.2 và 4.9. Hướng xử lý: người kiểm chéo một phần. |
+| Nhãn có đáng tin không? | Nhãn do AI (Claude) rà soát, không độc lập; đã ghi ở mục 4.1 và 4.8. Hướng xử lý: người kiểm chéo một phần. |
 | Vì sao agent thua GuardDog về F1? | GuardDog gần như không báo nhầm (FPR 0,011–0,028). Agent chuyển nhiều gói cho người xem; agent hơn ở Recall và bằng chứng file:dòng. |
 | Agent có học vẹt theo tên gói không? | Đánh giá mù (L1), cặp gói đổi tên (L4), so sánh chỉ agent với + OSV; 45/50 gói ra đời sau mô hình vẫn bị bắt. |
 | Kẻ tấn công biết luật R1–R8 thì sao? | Luật chỉ làm quyết định chặt hơn; mọi ca không chắc về người xem. Nhưng 5 gói độc lọt qua R7 trên test v2.1 (2 ở 9B, 3 ở 0.8B) cho thấy lớp luật chưa chặn được kết luận lành tự tin mà sai. |
