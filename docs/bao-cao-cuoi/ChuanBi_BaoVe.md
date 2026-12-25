@@ -26,7 +26,7 @@ Bạn Lê Đặng Thiên Phước không tham gia buổi trình bày; tên vẫn
 | Việc | Cách kiểm |
 | --- | --- |
 | Slide mở được trên máy chiếu | Mở `DACN_Nhom12_Slide.pptx`; dự phòng bản `.pdf` |
-| Video phát được | Mở `DACN_Nhom12_Demo.mp4` bằng trình phát mặc định; phụ đề in sẵn. Bản 20/12 có nhạc nền nhỏ; bản mới quay theo `KichBan_QuayVideo.md` không có nhạc |
+| Video phát được | Mở `DACN_Nhom12_Demo.mp4` (13:57) và `DACN_Nhom12_Demo_Slide22.mp4` (1:57) bằng trình phát mặc định; không có tiếng, phụ đề in sẵn |
 | Demo trực tiếp | Làm theo `HuongDan_Demo_HoiDong.md`, mục 3: bật Docker trước 1 phút, làm nóng mô hình với `keep_alive` 3 giờ, `npm-agent doctor` ra 8/8 `[OK]`, mở sẵn trình xem |
 | Video chiếu ở slide 22 | Bấm phát thử ngay trên máy chiếu, xem hình có giật không; để sẵn tệp video ngoài màn hình nền phòng khi slide không phát được |
 | Lệnh dự phòng khi máy yếu | `py -3.14 -m experiments.demo_project bv-hard-1 A-LLM-X --project hard --replay --reports D:\demo\bao-ve --pace 0.03` (phát lại lượt 22/12, không gọi mô hình) |

@@ -29,7 +29,7 @@ Chỉ có 2 lần đổi người: hết slide 12 (Triết sang Thiên) và hế
 - Slide 9: bỏ qua; lời của slide 8 nhắc "toàn bộ công cụ chỉ đọc".
 - Slide 15: gộp vào câu mở đầu của slide 16.
 - Slide 19, 21: mỗi slide một câu.
-- Demo: video chỉ chiếu 1:10 (BookHub, từ lúc quét đến kết quả), chạy trực tiếp dự án có gói độc, trình xem chỉ mở tab Cổng cài đặt.
+- Demo: video chỉ chiếu tới mốc 1:05 (hết phần kết quả BookHub), chạy trực tiếp dự án có gói độc, trình xem chỉ mở tab Cổng cài đặt.
 
 **Nếu chỉ còn 10 phút:** nói slide 1, 2, 4, 7, 11, 17, 18, 23, 24. Demo chỉ chạy trực tiếp dự án có gói độc (khoảng 2 phút), không chiếu video, không mở trình xem.
 
@@ -171,19 +171,19 @@ Lưu ý: 258 là số gói trong tệp khóa, không phải số gói được c
 >
 > Cả hai đoạn đều chạy cục bộ: mô hình qwen3.5 9B qua Ollama, agent trong container Docker. Nhóm không chạy script cài đặt của gói nào.
 
-[Bấm phát video trên slide 22. Video không có tiếng, Triết nói chồng lên:]
+[Bấm vào hình video trên slide 22 để phát. Video không có tiếng, Triết nói chồng lên:]
 
 > Đây là BookHub, một dự án mẫu cỡ vừa: web khách hàng, trang quản trị, quầy thu ngân, API, cơ sở dữ liệu. Tệp khóa có 1.696 gói. Công cụ cho qua ngay 1.673 gói không có script cài đặt, chỉ còn 23 gói phải đọc.
 >
-> Kết quả: chặn 0, cho chạy 0, chờ người xem 23. Trong 23 gói đó, có 5 gói agent đề xuất cho phép, nhưng công cụ vẫn chờ người xác nhận.
+> Kết quả: chặn 0, cho chạy 0, chờ người xem 23. Trong 23 gói đó, agent đề xuất cho phép 6 gói, nhưng công cụ vẫn chờ người xác nhận.
 >
-> Để kết quả không phụ thuộc dự án của nhóm, nhóm quét thêm mã nguồn của Bitwarden, một phần mềm quản lý mật khẩu nguồn mở: 2.675 gói, 15 gói có script, cũng không gói nào bị chặn nhầm.
+> Nhóm quét thêm hai dự án để kết quả bớt chủ quan. Đi Đâu là dự án mẫu thứ hai, dùng bộ công nghệ khác: 1.342 gói, 11 gói có script. Bitwarden là mã nguồn mở của người khác: 2.675 gói, 15 gói có script. Cả hai đều không có gói nào bị chặn nhầm.
 
 [Hết video, Alt+Tab sang PowerShell:]
 
-> Dự án thật thì không có gói độc để bắt. Bây giờ nhóm chạy trực tiếp một dự án mô phỏng có 3 gói độc được giấu theo ba cách khác nhau.
+> Ba dự án này không có gói nào bị cơ sở dữ liệu OSV báo là độc, nên chưa thấy công cụ chặn gì. Bây giờ nhóm chạy trực tiếp một dự án mô phỏng có 3 gói độc được giấu theo ba cách khác nhau.
 
-Các bước tiếp theo làm theo `HuongDan_Demo_HoiDong.md`, mục 4; lời nói của từng bước nằm trong hướng dẫn đó. Nếu chưa có video mới thì dùng mục 4.5 của hướng dẫn thay cho đoạn video. Hết demo, chuyển lại sang PowerPoint (Alt+Tab) ở slide 23.
+Các bước tiếp theo làm theo `HuongDan_Demo_HoiDong.md`, mục 4; lời nói của từng bước nằm trong hướng dẫn đó. Video trên slide không phát được thì mở tệp video để sẵn ngoài màn hình nền, hoặc dùng mục 4.5 của hướng dẫn. Hết demo, chuyển lại sang PowerPoint (Alt+Tab) ở slide 23.
 
 **Slide 23 — Hạn chế và hướng phát triển (0:40)**
 
@@ -215,9 +215,9 @@ Câu hỏi thường gặp (bảng đầy đủ ở `ChuanBi_BaoVe.md`, mục 4)
 | Số liệu Chương 4 đo trên phiên bản mã nào? | Trên mã trước bản sửa ngày 20/12. Bản sửa đó không đổi luật, ngưỡng hay prompt; nó chỉ đổi cách agent xử lý lệnh đọc quá 150 dòng (trả 150 dòng đầu kèm gợi ý thay vì báo lỗi). Nhóm chưa đo lại; báo cáo ghi rõ ở mục 4.7.5 và phần Hạn chế. | Triết |
 | Vì sao quét dự án thật lại chiếu video, không chạy trực tiếp? | Lượt quét BookHub mất 12 phút 55 giây vì agent phải đọc từng script trong 23 gói. Video là lượt chạy thật trên laptop này, đoạn chờ được tua nhanh và có ghi trên hình. Phần gói độc chỉ mất khoảng 2 phút nên nhóm chạy trực tiếp. | Triết |
 | 23 gói đều chờ người xem, vậy công cụ có ích gì? | Người dùng không phải đọc 1.696 gói mà chỉ xem 23 gói, mỗi gói có sẵn bằng chứng file:dòng, luật áp dụng và mức ưu tiên (20 gói cao, 3 gói thấp). Đây cũng là điểm yếu: công cụ còn chuyển nhiều gói lành cho người xem, đúng với FPR cao đã nêu ở slide 16. | Triết |
-| Trong 23 gói, gói nào agent chưa đọc được? | Một gói, `@prisma/client`: lượt quét chưa có kết quả nên công cụ để chờ người xem. Chưa có kết quả thì không bao giờ được tự cho phép. | Triết |
+| Trong 23 gói, gói nào agent chưa đọc được? | Một gói, `@prisma/client`: gói vượt giới hạn giải nén an toàn của công cụ nên không được mở ra đọc. Chưa đọc thì công cụ để chờ người xem, không bao giờ tự cho phép. Ở dự án Đi Đâu có thêm `core-js` cùng lý do, và `sharp` agent dùng hết 15 bước mà chưa kết luận được. | Triết |
 | Trình xem ghi ngưỡng mặc định 0,8, sao báo cáo nói 0,95? | 0,8 là giá trị mặc định khi cấu hình không khai ngưỡng. Cấu hình dùng trong demo và trong tập test (`A-LLM-X`) khai 0,95, khóa ngày 21/11. Dòng chú thích trên trình xem chưa sửa theo. | Triết |
 | Demo hôm nay ra khác video hoặc khác lần tập? | Kết luận của mô hình dao động giữa các lần chạy dù nhiệt độ bằng 0, đã ghi trong hạn chế. Lớp luật giữ cho mọi ca không chắc đều chuyển người xem, nên quyết định không bị đổi theo hướng nguy hiểm. | Triết |
 | Vì sao demo không chạy mã độc thật? | Quy tắc an toàn của đề tài: không chạy mã gói trên máy thật, mẫu độc thật chỉ mở trong container hoặc máy ảo cách ly. Trên lớp dùng gói mô phỏng do nhóm viết, có hành vi giống mã độc nhưng chỉ đọc và gửi dữ liệu giả. | Thiên |
 | Sandbox với mẫu độc thật chạy ở đâu? Có dùng được không? | Trong máy ảo Ubuntu 24.04 trên VMware: mạng NAT, tắt thư mục chia sẻ, kéo thả và clipboard, có snapshot sạch để khôi phục. Bên trong máy ảo, mỗi gói cài trong container tắt mạng, hệ thống tệp chỉ đọc, 256 MB, 64 tiến trình, tối đa 60 giây, có file mồi `CANARY_…`; Windows chỉ nhận JSON tóm tắt. Ngày 22/11/2026 đã chạy cho cả 500 gói (mục 3.9.2, 4.5.3). Nói thẳng: 13,4% số gói chưa có kết quả, và sandbox chưa bắt thêm gói nào so với agent. Trên lớp không bật máy ảo; phần sandbox demo chạy Docker trên Windows với gói thử của nhóm. | Thiên |
-| Quét một dự án hết bao lâu? | Thời gian phụ thuộc số gói có script, không phụ thuộc tổng số gói. Đo trên laptop của nhóm: dự án nhỏ 258 gói, 4 gói có script, khoảng 2 phút 40 giây; Bitwarden 2.675 gói, 15 gói có script, khoảng 5 phút 16 giây; BookHub 1.696 gói, 23 gói có script, khoảng 12 phút 55 giây. Lần sau gói không đổi thì lấy từ bộ đệm, dự án nhỏ chỉ còn khoảng 4 giây. | Triết |
+| Quét một dự án hết bao lâu? | Thời gian phụ thuộc số gói có script, không phụ thuộc tổng số gói. Đo trên laptop của nhóm: dự án nhỏ 258 gói, 4 gói có script, khoảng 2 phút 40 giây; Bitwarden 2.675 gói, 15 gói có script, khoảng 5 phút 16 giây; Đi Đâu 1.342 gói, 11 gói có script, khoảng 8 phút; BookHub 1.696 gói, 23 gói có script, khoảng 12 phút 55 giây. Lần sau gói không đổi thì lấy từ bộ đệm, dự án nhỏ chỉ còn khoảng 4 giây. | Triết |

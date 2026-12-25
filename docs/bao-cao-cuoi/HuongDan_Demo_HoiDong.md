@@ -7,7 +7,7 @@ Demo có hai đoạn:
 - **Đoạn chiếu video (2 phút):** quét dự án thật cỡ vừa. Lượt quét này mất khoảng 13 phút nên không chạy trên lớp được. Video quay theo `KichBan_QuayVideo.md`.
 - **Đoạn chạy trực tiếp (khoảng 3 phút):** dự án mô phỏng có gói độc, rồi mở trình xem.
 
-Số đo ở mục 2 lấy trên laptop của nhóm (i7-13620H, RTX 3050 6 GB, qwen3.5:9b). Các bước chạy trên lớp đo ngày 22/12/2026 bằng bản clone `D:\demo\npm-agent` ở commit `06bf0b3`; hai dự án lớn đo ngày 24/12/2026.
+Số đo ở mục 2 lấy trên laptop của nhóm (i7-13620H, RTX 3050 6 GB, qwen3.5:9b). Các bước chạy trên lớp đo ngày 22/12/2026 bằng bản clone `D:\demo\npm-agent` ở commit `06bf0b3`; ba dự án lớn đo ngày 24 và 25/12/2026. Tối 25/12 Ollama tự cập nhật lên 0.40.26; chạy lại bộ gói mô phỏng thì các gói của dự án khó cho đúng kết quả cũ.
 
 ## 1. Nguyên tắc an toàn trên lớp
 
@@ -30,9 +30,10 @@ Số đo ở mục 2 lấy trên laptop của nhóm (i7-13620H, RTX 3050 6 GB, q
 | Phát lại lượt dự án khó | `demo_project ... --replay` | 6 giây | Không |
 | Sandbox 2 gói thử | `experiments.demo_sandbox network canary` | 5 giây | Không |
 | Quét BookHub, 1.696 gói, 23 gói có script | `npm-agent scan` (chỉ có trong video) | 12 phút 55 giây | Có (tra OSV, tải gói) |
+| Quét Đi Đâu, 1.342 gói, 11 gói có script | `npm-agent scan` (chỉ có trong video) | 8 phút | Có (tra OSV, tải gói) |
 | Quét Bitwarden, 2.675 gói, 15 gói có script | `npm-agent scan` (chỉ có trong video) | 5 phút 16 giây | Có (tra OSV, tải gói) |
 
-Kết quả: ba dự án thật đều chặn 0, cho chạy 0, mọi gói có script chờ người xem (4, 23 và 15 gói). Dự án có gói độc: chặn 3 gói độc, gói lành chờ người xem, không cho phép gói nào.
+Kết quả: bốn dự án dùng gói thật đều chặn 0, cho chạy 0, mọi gói có script chờ người xem (4, 23, 11 và 15 gói). Dự án có gói độc: chặn 3 gói độc, gói lành chờ người xem, không cho phép gói nào.
 
 ## 3. Chuẩn bị
 
@@ -57,13 +58,13 @@ git -C D:\demo\my-app checkout -- package.json
 Remove-Item D:\demo\my-app\.npmrc, D:\demo\my-app\npm-agent-report.json, D:\demo\my-app\npm-agent-report.md -ErrorAction SilentlyContinue
 ```
 
-5. Có video mới thì phát thử đoạn 2 phút trên slide 22, vừa phát vừa đọc lời ở mục 4.1 cho khớp hình.
+5. Phát thử đoạn 2 phút trên slide 22 (video nhúng sẵn trong `DACN_Nhom12_Slide.pptx`, bấm vào hình là phát), vừa phát vừa đọc lời ở mục 4.1 cho khớp hình.
 6. Chép video và `DACN_Nhom12_Slide.pdf` vào USB, mang theo dây sạc và đầu chuyển HDMI.
 
 ### Sáng thứ Bảy, 30 phút trước giờ trình bày
 
 1. Cắm sạc; bật chế độ Không làm phiền (Focus assist) để tắt thông báo; tắt Zalo, Messenger, OneDrive.
-2. Bật Docker Desktop, chờ tới khi sẵn sàng (khoảng 1 phút).
+2. Kiểm ổ C còn trên 10 GB và tắt các ứng dụng không dùng. Mô hình 9B giữ khoảng 13 GB bộ nhớ, thiếu RAM thì Windows ghi tạm ra ổ C; tối 25/12 ổ C tụt từ 10 GB xuống 1 GB khi chạy cùng Teams và Chrome. Sau đó bật Docker Desktop, chờ tới khi sẵn sàng (khoảng 1 phút).
 3. Mở **cửa sổ PowerShell số 1 (demo)**, phóng to toàn màn hình, tăng cỡ chữ (giữ Ctrl rồi lăn chuột) tới khi đọc được từ cuối phòng. Chạy:
 
 ```powershell
@@ -95,26 +96,28 @@ $env:Path += ";$env:APPDATA\Python\Python314\Scripts"; cd D:\demo\npm-agent; npm
 
 | Đoạn | Nội dung | Bản 20 phút | Bản 15 phút |
 | --- | --- | --- | --- |
-| 4.1 | Video: quét dự án thật | 2:00 | 1:10 (chỉ BookHub) |
+| 4.1 | Video: quét dự án thật | 2:00 | 1:05 (chỉ BookHub) |
 | 4.2 | Chạy trực tiếp: dự án có gói độc | 2:10 | 2:10 |
 | 4.3 | Trình xem | 1:00 | 0:30 (chỉ tab Cổng cài đặt) |
 | | Chuyển cửa sổ, nói nối | 0:50 | 0:40 |
 
 ### 4.1 Video: quét dự án thật (2 phút)
 
-Bấm phát trên slide 22. Video không có tiếng; Triết nói theo hình. Câu mở đầu nằm trong `KichBan_ThuyetTrinh.md` (slide 22).
+Bấm vào hình video trên slide 22 (tệp `DACN_Nhom12_Demo_Slide22.mp4`, 1 phút 57 giây). Video không có tiếng; Triết nói theo hình. Câu mở đầu nằm trong `KichBan_ThuyetTrinh.md` (slide 22).
 
 | Mốc | Hình | Lời nói |
 | --- | --- | --- |
-| 0:00 | Trang chủ BookHub, đặt một đơn hàng | Đây là BookHub, dự án mẫu cỡ vừa, chạy được thật: web khách, trang quản trị, quầy thu ngân, API, cơ sở dữ liệu. |
-| 0:20 | `npm ci --ignore-scripts` | Bước đầu là tải gói về nhưng tắt script, nên chưa mã nào của gói được chạy. |
-| 0:30 | `npm-agent scan`, đoạn agent đọc gói được tua nhanh | Tệp khóa có 1.696 gói. 1.673 gói không có script cài đặt nên cho qua ngay. 23 gói còn lại agent đọc từng script, mất khoảng 13 phút; đoạn chờ đã được tua. |
-| 0:55 | Danh sách kết quả và dòng tổng kết | Chặn 0, cho chạy 0, chờ người xem 23. Có 5 gói agent đề xuất cho phép, công cụ vẫn chờ người xác nhận. |
-| 1:10 | Báo cáo, `.npmrc`, `allowScripts` | Báo cáo ghi lý do từng gói. Công cụ đặt `ignore-scripts=true` nên từ giờ `npm install` không chạy script lạ nữa. |
-| 1:30 | Bitwarden: `git clone`, quét, kết quả | Để tránh chủ quan, nhóm quét thêm mã nguồn của Bitwarden, dự án của người khác: 2.675 gói, 15 gói có script, chặn 0, chờ người xem 15. |
-| 1:50 | Dừng ở bảng tổng kết | Dự án thật thì không có gói độc. Bây giờ nhóm chạy trực tiếp một dự án có gói độc. |
+| 0:00 | BookHub: kệ sách, nhà sách 3D, đặt hàng, trang quản trị | Đây là BookHub, dự án mẫu cỡ vừa, chạy được thật: web khách, trang quản trị, quầy thu ngân, API, cơ sở dữ liệu. |
+| 0:21 | VS Code: tìm `hasInstallScript`, 23 kết quả | Tệp khóa có 1.696 gói, trong đó 23 gói có script chạy lúc cài. |
+| 0:26 | `npm ci --ignore-scripts` | Nhóm tải gói về nhưng tắt script, nên chưa mã nào được chạy. |
+| 0:32 | `npm-agent scan`, đoạn agent đọc gói được tua nhanh | Quét bằng một lệnh. Agent đọc từng script trong container, lượt thật mất khoảng 13 phút. |
+| 0:49 | Danh sách kết quả và dòng tổng kết | 1.673 gói không có script nên cho qua ngay. 23 gói còn lại: chặn 0, cho chạy 0, chờ người xem 23. |
+| 1:05 | VS Code: `allowScripts`, `.npmrc`, báo cáo | Công cụ đặt `ignore-scripts=true`, từ giờ script lạ không tự chạy nữa. Báo cáo ghi lý do từng gói. |
+| 1:23 | Đi Đâu: bản đồ, kết quả quét | Dự án mẫu thứ hai, bộ công nghệ khác: 11 gói có script, chặn 0. |
+| 1:34 | Bitwarden: tải mã nguồn, quét, kết quả | Để bớt chủ quan, nhóm quét mã nguồn của Bitwarden: 2.675 gói, 15 gói có script, cũng chặn 0. |
+| 1:50 | Dừng ở dòng tổng kết | Ba dự án này không có gói nào bị OSV báo là độc. Bây giờ nhóm chạy trực tiếp một dự án có gói độc. |
 
-Bản 15 phút: dừng video ở mốc 1:10 rồi nói câu cuối. Mốc thời gian là dự kiến; dựng xong thì sửa theo video thật.
+Bản 15 phút: dừng video ở mốc 1:05 rồi nói câu cuối.
 
 Hết video, bấm Alt+Tab sang cửa sổ PowerShell số 1.
 
@@ -124,7 +127,7 @@ Hết video, bấm Alt+Tab sang cửa sổ PowerShell số 1.
 cls; npm-agent demo hoi-dong-hard --project hard --reports $R
 ```
 
-Mã lượt chạy (`hoi-dong-hard`) phải đứng ngay sau chữ `demo`; thiếu nó lệnh báo lỗi `--project`. Lệnh chạy khoảng 2 phút, in từng bước của agent ngay khi có. Nói theo thứ tự gói hiện ra:
+Mã lượt chạy (`hoi-dong-hard`) phải đứng ngay sau chữ `demo`; thiếu nó lệnh báo lỗi `--project`. Lệnh chạy khoảng 2 phút, in từng bước của agent ngay khi có. Tối 25/12, lúc máy còn ít RAM, lệnh này mất 2 phút 46 giây, nên cần làm nóng mô hình và tắt bớt ứng dụng trước (mục 3). Nói theo thứ tự gói hiện ra:
 
 > Đây là dự án mô phỏng do nhóm tự viết: 5 gói, 3 gói độc được giấu theo ba cách, không có mã độc thật.
 >
@@ -177,6 +180,8 @@ Màn hình: mô hình kết luận `benign 0.95`, chương trình kiểm 3/3 dò
 2. Gõ `d`, Enter. Màn hình: "CHO PHÉP bufferutil@4.0.8, quyết định bởi người duyệt", "đã ghi allowScripts vào D:\demo\my-app\package.json".
 
 > AI đề xuất, người quyết. Quyết định được ghi vào `allowScripts` theo chuẩn npm 12. Lệnh cài in ra thì người dùng tự chạy, trên lớp nhóm không chạy.
+
+Lệnh `guard` nhớ kết quả cũ. Chạy lại cùng gói trong cùng thư mục `$R` thì công cụ dùng lại kết quả và bước `x` không hiện bằng chứng (`agent: None None`). Muốn thấy đủ thì đổi `$R` sang thư mục mới.
 
 Kết luận của mô hình có thể khác lần tập. Nếu luật không phải R7 mà chuyển người xem, nói: "Lần này mô hình chưa đủ chắc nên luật chuyển người xem; quyết định vẫn an toàn." Gõ `d` hay `c` tùy bằng chứng hiện ra.
 
@@ -245,17 +250,26 @@ Trình xem cho mức C: trong cửa sổ số 2 bấm Ctrl+C, rồi chạy `npm-
 
 Video ở slide 22 không phát được: thoát trình chiếu, mở tệp video để sẵn ngoài màn hình nền; vẫn không được thì làm theo mục 4.5.
 
-Mốc trong video cũ ngày 20/12 (mức D, dùng khi chưa có bản mới):
+Mốc trong video đầy đủ `DACN_Nhom12_Demo.mp4` (quay 24 và 25/12, 13:57, không có tiếng):
 
 | Mốc | Nội dung |
 | --- | --- |
-| 1:51 | Quét cả dự án 258 gói |
-| 3:02 | `guard` bufferutil, người duyệt |
-| 3:38 | Trình xem: bcrypt, esbuild, tab Cổng cài đặt |
-| 4:30 | Phần 2: dự án khó, câu lừa, gói độc giấu kỹ |
-| 6:11 | Sandbox |
+| 0:00 | Dự án cần kiểm |
+| 1:00 | Xem mã nguồn |
+| 1:53 | Cài công cụ |
+| 2:31 | Tải gói về nhưng tắt script |
+| 2:50 | Quét cả dự án |
+| 4:02 | Xem công cụ đã đổi gì |
+| 4:52 | Dùng trong CI |
+| 5:14 | Người duyệt quyết định |
+| 6:08 | Một dự án khác hẳn |
+| 7:44 | Dự án của người khác |
+| 8:47 | Dự án có gói độc |
+| 11:08 | Bản cập nhật có lẫn gói độc |
+| 12:21 | Một mẫu độc thật |
+| 13:11 | Sandbox |
 
-Bản 4–5 phút: chiếu từ 1:51 đến 2:25, rồi từ 4:30 đến hết. Có video mới thì thay bảng này bằng mốc của bản mới.
+Bản ngắn 3 phút 34 giây: chiếu từ 8:47 đến 12:21 (dự án có gói độc và bản cập nhật có lẫn gói độc).
 
 ## 6. Lỗi thường gặp
 
