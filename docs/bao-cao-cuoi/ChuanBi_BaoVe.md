@@ -12,7 +12,7 @@ Bạn Lê Đặng Thiên Phước không tham gia buổi trình bày; tên vẫn
 | Kiến trúc, công cụ, bằng chứng, luật, chống học vẹt | 7–12 | Triết | 3:30 | 2:30 |
 | An toàn với mã độc, dữ liệu, thiết lập | 13–15 | Thiên | 2:00 | 1:20 |
 | Kết quả dev, test, v2.1, lớn – nhỏ, ca sai, mở rộng | 16–21 | Thiên | 4:20 | 2:50 |
-| Demo trực tiếp | 22 | Triết (Thiên bấm slide, canh giờ) | 6:00 | 4:30 |
+| Demo: video dự án thật, rồi chạy trực tiếp dự án có gói độc | 22 | Triết (Thiên bấm slide, canh giờ) | 6:00 | 4:30 |
 | Hạn chế, kết quả theo mục tiêu | 23–24 | Triết | 1:10 | 1:00 |
 
 ## 2. Ba điều phải nói rõ
@@ -26,8 +26,9 @@ Bạn Lê Đặng Thiên Phước không tham gia buổi trình bày; tên vẫn
 | Việc | Cách kiểm |
 | --- | --- |
 | Slide mở được trên máy chiếu | Mở `DACN_Nhom12_Slide.pptx`; dự phòng bản `.pdf` |
-| Video phát được | Mở `DACN_Nhom12_Demo.mp4` bằng trình phát mặc định; có tiếng nhạc nền nhỏ, phụ đề in sẵn |
+| Video phát được | Mở `DACN_Nhom12_Demo.mp4` bằng trình phát mặc định; phụ đề in sẵn. Bản 20/12 có nhạc nền nhỏ; bản mới quay theo `KichBan_QuayVideo.md` không có nhạc |
 | Demo trực tiếp | Làm theo `HuongDan_Demo_HoiDong.md`, mục 3: bật Docker trước 1 phút, làm nóng mô hình với `keep_alive` 3 giờ, `npm-agent doctor` ra 8/8 `[OK]`, mở sẵn trình xem |
+| Video chiếu ở slide 22 | Bấm phát thử ngay trên máy chiếu, xem hình có giật không; để sẵn tệp video ngoài màn hình nền phòng khi slide không phát được |
 | Lệnh dự phòng khi máy yếu | `py -3.14 -m experiments.demo_project bv-hard-1 A-LLM-X --project hard --replay --reports D:\demo\bao-ve --pace 0.03` (phát lại lượt 22/12, không gọi mô hình) |
 
 Không chạy mã độc trước hội đồng: demo chỉ dùng dự án mẫu không có gói độc và các gói mô phỏng của nhóm trong `tests/fixtures/`.
@@ -38,7 +39,7 @@ Không chạy mã độc trước hội đồng: demo chỉ dùng dự án mẫu
 | --- | --- |
 | Vì sao không dùng GPT hoặc Claude trên đám mây? | Mã gói và secret không rời máy, đỡ chi phí, tái hiện được. Tầng 1 chỉ gửi `tên@phiên_bản` của gói có hook để tra OSV. |
 | Mô hình nói "an toàn 95%" có tin được không? | Không tin trực tiếp: ECE 0,13–0,73, F1 không đổi theo ngưỡng. Quyết định do luật kiểm bằng chứng. |
-| Nhãn có đáng tin không? | Nhãn do AI (Claude) rà soát, không độc lập; đã ghi ở mục 4.1 và 4.8. Hướng xử lý: người kiểm chéo một phần. |
+| Nhãn có đáng tin không? | Nhãn do AI (Claude) rà soát, không độc lập; đã ghi ở mục 4.1.2 và 4.9. Hướng xử lý: người kiểm chéo một phần. |
 | Vì sao agent thua GuardDog về F1? | GuardDog gần như không báo nhầm (FPR 0,011–0,028). Agent chuyển nhiều gói cho người xem; agent hơn ở Recall và bằng chứng file:dòng. |
 | Agent có học vẹt theo tên gói không? | Đánh giá mù (L1), cặp gói đổi tên (L4), so sánh chỉ agent với + OSV; 45/50 gói ra đời sau mô hình vẫn bị bắt. |
 | Kẻ tấn công biết luật R1–R8 thì sao? | Luật chỉ làm quyết định chặt hơn; mọi ca không chắc về người xem. Nhưng 5 gói độc lọt qua R7 trên test v2.1 (2 ở 9B, 3 ở 0.8B) cho thấy lớp luật chưa chặn được kết luận lành tự tin mà sai. |

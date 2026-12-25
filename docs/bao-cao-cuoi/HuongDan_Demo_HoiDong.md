@@ -2,16 +2,21 @@
 
 Dùng cho slide 22 của buổi trình bày thứ Bảy 26/12/2026. Người demo là Triết, gõ lệnh và nói. Thiên đứng cạnh, bấm chuyển slide và canh giờ.
 
-Tất cả số đo trong tài liệu này lấy từ lượt chạy thử ngày 22/12/2026 trên laptop của nhóm (i7-13620H, RTX 3050 6 GB, qwen3.5:9b), bằng bản clone `D:\demo\npm-agent` ở commit `06bf0b3`.
+Demo có hai đoạn:
+
+- **Đoạn chiếu video (2 phút):** quét dự án thật cỡ vừa. Lượt quét này mất khoảng 13 phút nên không chạy trên lớp được. Video quay theo `KichBan_QuayVideo.md`.
+- **Đoạn chạy trực tiếp (khoảng 3 phút):** dự án mô phỏng có gói độc, rồi mở trình xem.
+
+Số đo ở mục 2 lấy trên laptop của nhóm (i7-13620H, RTX 3050 6 GB, qwen3.5:9b). Các bước chạy trên lớp đo ngày 22/12/2026 bằng bản clone `D:\demo\npm-agent` ở commit `06bf0b3`; hai dự án lớn đo ngày 24/12/2026.
 
 ## 1. Nguyên tắc an toàn trên lớp
 
 - Không chạy `npm install`, `npm rebuild` hay bất kỳ lệnh nào công cụ in ra cho người dùng tự chạy.
 - Chỉ dùng dự án mẫu `D:\demo\my-app` (gói thật, lành, đã tải bằng `npm ci --ignore-scripts`) và các gói mô phỏng do nhóm viết trong `tests/fixtures/`.
 - Không mở thư mục `data/samples/`, không demo trên mẫu độc thật.
-- Không bật máy ảo VMware `AgentNPM-Sandbox` trên lớp. Máy ảo dùng 6 GB RAM; chạy cùng mô hình 9B (6,3 GB) trên máy 16 GB sẽ làm demo rất chậm. Sandbox trong demo (bước 6) chạy bằng Docker trên Windows với gói thử của nhóm. Hội đồng hỏi về máy ảo thì trả lời theo `KichBan_ThuyetTrinh.md`, mục 4.
+- Không bật máy ảo VMware `AgentNPM-Sandbox` trên lớp. Máy ảo dùng 6 GB RAM; chạy cùng mô hình 9B (6,3 GB) trên máy 16 GB sẽ làm demo rất chậm. Sandbox trong demo (mục 4.4) chạy bằng Docker trên Windows với gói thử của nhóm. Hội đồng hỏi về máy ảo thì trả lời theo `KichBan_ThuyetTrinh.md`, mục 4.
 
-## 2. Thời gian đo thật (22/12/2026)
+## 2. Thời gian đo thật
 
 | Bước | Lệnh | Thời gian | Cần Internet |
 | --- | --- | --- | --- |
@@ -24,8 +29,10 @@ Tất cả số đo trong tài liệu này lấy từ lượt chạy thử ngày
 | Dự án khó, 5 gói mô phỏng | `npm-agent demo <mã lượt> --project hard` | 2 phút 7 giây | Không |
 | Phát lại lượt dự án khó | `demo_project ... --replay` | 6 giây | Không |
 | Sandbox 2 gói thử | `experiments.demo_sandbox network canary` | 5 giây | Không |
+| Quét BookHub, 1.696 gói, 23 gói có script | `npm-agent scan` (chỉ có trong video) | 12 phút 55 giây | Có (tra OSV, tải gói) |
+| Quét Bitwarden, 2.675 gói, 15 gói có script | `npm-agent scan` (chỉ có trong video) | 5 phút 16 giây | Có (tra OSV, tải gói) |
 
-Kết quả các lượt đo khớp với video: quét dự án cho qua 254 gói ở tầng 0 và cả 4 gói còn lại chờ người xem; dự án khó chặn 3 gói độc, gói lành chờ người xem, không cho phép gói nào.
+Kết quả: ba dự án thật đều chặn 0, cho chạy 0, mọi gói có script chờ người xem (4, 23 và 15 gói). Dự án có gói độc: chặn 3 gói độc, gói lành chờ người xem, không cho phép gói nào.
 
 ## 3. Chuẩn bị
 
@@ -50,7 +57,8 @@ git -C D:\demo\my-app checkout -- package.json
 Remove-Item D:\demo\my-app\.npmrc, D:\demo\my-app\npm-agent-report.json, D:\demo\my-app\npm-agent-report.md -ErrorAction SilentlyContinue
 ```
 
-5. Chép `DACN_Nhom12_Demo.mp4` và `DACN_Nhom12_Slide.pdf` vào USB, mang theo dây sạc và đầu chuyển HDMI.
+5. Có video mới thì phát thử đoạn 2 phút trên slide 22, vừa phát vừa đọc lời ở mục 4.1 cho khớp hình.
+6. Chép video và `DACN_Nhom12_Slide.pdf` vào USB, mang theo dây sạc và đầu chuyển HDMI.
 
 ### Sáng thứ Bảy, 30 phút trước giờ trình bày
 
@@ -78,69 +86,39 @@ $env:Path += ";$env:APPDATA\Python\Python314\Scripts"; cd D:\demo\npm-agent; npm
 ```
 
 7. Mở Chrome tại `http://127.0.0.1:8765`. Nếu Chrome hiện "Dịch trang này?" hay "Khôi phục trang?", bấm đóng.
-8. Kiểm Internet (cần cho bước 2 và bước 3 của demo): mở `https://registry.npmjs.org/bufferutil` trong Chrome. Nếu mạng trường không vào được, phát hotspot từ điện thoại.
-9. Mở slide ở chế độ trình chiếu. Thứ tự cửa sổ khi bấm Alt+Tab: PowerPoint → PowerShell số 1 → Chrome.
-10. Gõ `cls` trong cửa sổ số 1 để màn hình sạch.
+8. Kiểm Internet: mở `https://registry.npmjs.org/bufferutil` trong Chrome. Chỉ bước `guard` cần mạng; video, dự án có gói độc và trình xem không cần. Nếu mạng trường không vào được, phát hotspot từ điện thoại.
+9. Mở slide ở chế độ trình chiếu, phát thử video ở slide 22 vài giây rồi tua về đầu. Để sẵn tệp video ngoài màn hình nền, phòng khi slide không phát được.
+10. Thứ tự cửa sổ khi bấm Alt+Tab: PowerPoint → PowerShell số 1 → Chrome.
+11. Gõ `cls` trong cửa sổ số 1 để màn hình sạch.
 
 ## 4. Kịch bản demo trên lớp (khoảng 6 phút)
 
-Ở slide 22, bấm Alt+Tab sang cửa sổ PowerShell số 1. Câu mở đầu nằm trong `KichBan_ThuyetTrinh.md` (slide 22).
+| Đoạn | Nội dung | Bản 20 phút | Bản 15 phút |
+| --- | --- | --- | --- |
+| 4.1 | Video: quét dự án thật | 2:00 | 1:10 (chỉ BookHub) |
+| 4.2 | Chạy trực tiếp: dự án có gói độc | 2:10 | 2:10 |
+| 4.3 | Trình xem | 1:00 | 0:30 (chỉ tab Cổng cài đặt) |
+| | Chuyển cửa sổ, nói nối | 0:50 | 0:40 |
 
-### Bước 1 — Kiểm máy (15 giây)
+### 4.1 Video: quét dự án thật (2 phút)
 
-```powershell
-npm-agent doctor
-```
+Bấm phát trên slide 22. Video không có tiếng; Triết nói theo hình. Câu mở đầu nằm trong `KichBan_ThuyetTrinh.md` (slide 22).
 
-Màn hình: 8 dòng `[OK]` và "Sẵn sàng.".
+| Mốc | Hình | Lời nói |
+| --- | --- | --- |
+| 0:00 | Trang chủ BookHub, đặt một đơn hàng | Đây là BookHub, dự án mẫu cỡ vừa, chạy được thật: web khách, trang quản trị, quầy thu ngân, API, cơ sở dữ liệu. |
+| 0:20 | `npm ci --ignore-scripts` | Bước đầu là tải gói về nhưng tắt script, nên chưa mã nào của gói được chạy. |
+| 0:30 | `npm-agent scan`, đoạn agent đọc gói được tua nhanh | Tệp khóa có 1.696 gói. 1.673 gói không có script cài đặt nên cho qua ngay. 23 gói còn lại agent đọc từng script, mất khoảng 13 phút; đoạn chờ đã được tua. |
+| 0:55 | Danh sách kết quả và dòng tổng kết | Chặn 0, cho chạy 0, chờ người xem 23. Có 5 gói agent đề xuất cho phép, công cụ vẫn chờ người xác nhận. |
+| 1:10 | Báo cáo, `.npmrc`, `allowScripts` | Báo cáo ghi lý do từng gói. Công cụ đặt `ignore-scripts=true` nên từ giờ `npm install` không chạy script lạ nữa. |
+| 1:30 | Bitwarden: `git clone`, quét, kết quả | Để tránh chủ quan, nhóm quét thêm mã nguồn của Bitwarden, dự án của người khác: 2.675 gói, 15 gói có script, chặn 0, chờ người xem 15. |
+| 1:50 | Dừng ở bảng tổng kết | Dự án thật thì không có gói độc. Bây giờ nhóm chạy trực tiếp một dự án có gói độc. |
 
-> Công cụ kiểm đủ Python, Docker, 3 image, Ollama, mô hình và npm. Mô hình chạy ngay trên máy này, không gọi dịch vụ đám mây nào.
+Bản 15 phút: dừng video ở mốc 1:10 rồi nói câu cuối. Mốc thời gian là dự kiến; dựng xong thì sửa theo video thật.
 
-### Bước 2 — Quét cả dự án (45 giây)
+Hết video, bấm Alt+Tab sang cửa sổ PowerShell số 1.
 
-```powershell
-npm-agent scan D:\demo\my-app --reports $R --cache-dir D:\demo\bao-ve\scan-cache
-```
-
-Màn hình (chạy khoảng 4 giây): 254 gói không có install hook cho qua ở tầng 0; 4 gói bcrypt, esbuild, fsevents, sharp có nhãn `[tier1_cached]` và đều `review`; dòng cuối "Cổng cài đặt: chặn 0, cho chạy 0, chờ người xem 4".
-
-> Dự án mẫu có 258 gói. 254 gói không có script cài đặt nên cho qua ngay, không cần AI. Chỉ 4 gói cần agent đọc. Nhóm đã quét lần đầu ngày 22/12, mất khoảng 2 phút 40 giây; hôm nay các gói không đổi nên công cụ lấy kết quả đã lưu — đó là nhãn `tier1_cached`. Cả 4 gói đều chờ người xem vì chúng biên dịch hoặc tải binary lúc cài; công cụ không đoán bừa.
-
-Hội đồng muốn xem quét lần đầu thì đổi `--cache-dir D:\demo\bao-ve\scan-cache` thành `--cache-dir "$R\scan-cache"`. Lệnh chạy khoảng 2 phút 40 giây; trong lúc chờ, giải thích tầng 0, tầng 1 (OSV), tầng 2 (agent).
-
-Xem báo cáo và tệp công cụ ghi vào dự án:
-
-```powershell
-Get-Content D:\demo\my-app\npm-agent-report.md; Get-Content D:\demo\my-app\.npmrc
-```
-
-> Công cụ ghi báo cáo vào dự án, và đặt `ignore-scripts=true` trong `.npmrc`: từ giờ `npm install` không chạy script lạ nữa. Công cụ không chạy lệnh npm nào thay người dùng.
-
-### Bước 3 — Kiểm một gói trước khi cài, người duyệt quyết (1 phút)
-
-*Bản 15 phút bỏ bước này.*
-
-```powershell
-npm-agent guard bufferutil@4.0.8 --project D:\demo\my-app --review --reports $R
-```
-
-Chờ 20–40 giây. Trong lúc chờ:
-
-> Giả sử em muốn thêm gói bufferutil. Trước khi cài, lệnh guard tải gói vào một container dùng một lần, agent đọc script cài đặt; gói không được cài và script không chạy.
-
-Màn hình: mô hình kết luận `benign 0.95`, chương trình kiểm 3/3 dòng bằng chứng có thật, luật R7 đề xuất cho phép, rồi hỏi người duyệt `[d] duyệt cho chạy script   [c] chặn   [x] xem bằng chứng   [Enter] để sau`.
-
-1. Gõ `x`, Enter.
-
-> Bằng chứng: hook install gọi `node-gyp-build` để biên dịch addon native. Hợp lý với một gói native.
-
-2. Gõ `d`, Enter. Màn hình: "CHO PHÉP bufferutil@4.0.8, quyết định bởi người duyệt", "đã ghi allowScripts vào D:\demo\my-app\package.json".
-
-> AI đề xuất, người quyết. Quyết định được ghi vào `allowScripts` theo chuẩn npm 12. Lệnh cài in ra thì người dùng tự chạy — trên lớp nhóm không chạy.
-
-Kết luận của mô hình có thể khác lần tập. Nếu luật không phải R7 mà chuyển người xem, nói: "Lần này mô hình chưa đủ chắc nên luật chuyển người xem; quyết định vẫn an toàn." Gõ `d` hay `c` tùy bằng chứng hiện ra.
-
-### Bước 4 — Dự án có gói độc giấu kỹ (2 phút 10 giây)
+### 4.2 Chạy trực tiếp: dự án có gói độc giấu kỹ (2 phút 10 giây)
 
 ```powershell
 cls; npm-agent demo hoi-dong-hard --project hard --reports $R
@@ -162,7 +140,9 @@ Màn hình cuối: bảng tổng kết, dòng "chặn 3 · chờ người xem 1 
 
 > Kết quả: chặn cả 3 gói độc, gói lành chờ người xem, không cho phép gói nào.
 
-### Bước 5 — Trình xem (1 phút)
+Kết quả khác lần tập thì đọc đúng số trên màn hình và nói: "Mô hình dao động giữa các lần chạy, nhóm đã ghi trong hạn chế."
+
+### 4.3 Trình xem (1 phút)
 
 *Bản 15 phút: chỉ mở tab Cổng cài đặt.*
 
@@ -174,7 +154,33 @@ Mở tab "Cổng cài đặt".
 
 > Tab này cho thấy quyết định ghi vào dự án: chặn 3, chờ người xem 1, kèm lý do từng gói.
 
-### Bước 6 — Sandbox (thêm nếu còn giờ, 30 giây)
+Hết demo: Alt+Tab về PowerPoint, sang slide 23.
+
+### 4.4 Làm thêm nếu còn giờ hoặc hội đồng yêu cầu
+
+**Kiểm một gói trước khi cài, người duyệt quyết (1 phút, cần Internet)**
+
+```powershell
+npm-agent guard bufferutil@4.0.8 --project D:\demo\my-app --review --reports $R
+```
+
+Chờ 20–40 giây. Trong lúc chờ:
+
+> Giả sử em muốn thêm gói bufferutil. Trước khi cài, lệnh guard tải gói vào một container dùng một lần, agent đọc script cài đặt; gói không được cài và script không chạy.
+
+Màn hình: mô hình kết luận `benign 0.95`, chương trình kiểm 3/3 dòng bằng chứng có thật, luật R7 đề xuất cho phép, rồi hỏi người duyệt `[d] duyệt cho chạy script   [c] chặn   [x] xem bằng chứng   [Enter] để sau`.
+
+1. Gõ `x`, Enter.
+
+> Bằng chứng: hook install gọi `node-gyp-build` để biên dịch addon native. Hợp lý với một gói native.
+
+2. Gõ `d`, Enter. Màn hình: "CHO PHÉP bufferutil@4.0.8, quyết định bởi người duyệt", "đã ghi allowScripts vào D:\demo\my-app\package.json".
+
+> AI đề xuất, người quyết. Quyết định được ghi vào `allowScripts` theo chuẩn npm 12. Lệnh cài in ra thì người dùng tự chạy, trên lớp nhóm không chạy.
+
+Kết luận của mô hình có thể khác lần tập. Nếu luật không phải R7 mà chuyển người xem, nói: "Lần này mô hình chưa đủ chắc nên luật chuyển người xem; quyết định vẫn an toàn." Gõ `d` hay `c` tùy bằng chứng hiện ra.
+
+**Sandbox (30 giây)**
 
 ```powershell
 py -3.14 -m experiments.demo_sandbox network canary
@@ -182,7 +188,41 @@ py -3.14 -m experiments.demo_sandbox network canary
 
 > Gói thử thứ nhất cố gọi mạng: bị chặn, `ENETUNREACH`. Gói thứ hai cố đọc khóa SSH giả: bị ghi nhận là chạm dữ liệu mồi; luật R1 dùng kết quả này để chặn.
 
-Hết demo: Alt+Tab về PowerPoint, sang slide 23.
+### 4.5 Khi chưa có video mới, hoặc hội đồng muốn xem quét trực tiếp (2 phút)
+
+Thay đoạn 4.1 bằng ba bước dưới đây, rồi làm tiếp 4.2 và 4.3.
+
+**Bước 1. Kiểm máy (15 giây)**
+
+```powershell
+npm-agent doctor
+```
+
+Màn hình: 8 dòng `[OK]` và "Sẵn sàng.".
+
+> Công cụ kiểm đủ Python, Docker, 3 image, Ollama, mô hình và npm. Mô hình chạy ngay trên máy này, không gọi dịch vụ đám mây nào.
+
+**Bước 2. Quét cả dự án (45 giây)**
+
+```powershell
+npm-agent scan D:\demo\my-app --reports $R --cache-dir D:\demo\bao-ve\scan-cache
+```
+
+Màn hình (chạy khoảng 4 giây): 254 gói không có install hook cho qua ở tầng 0; 4 gói bcrypt, esbuild, fsevents, sharp có nhãn `[tier1_cached]` và đều `review`; dòng cuối "Cổng cài đặt: chặn 0, cho chạy 0, chờ người xem 4".
+
+> Dự án mẫu có 258 gói. 254 gói không có script cài đặt nên cho qua ngay, không cần AI. Chỉ 4 gói cần agent đọc. Nhóm đã quét lần đầu ngày 22/12, mất khoảng 2 phút 40 giây; hôm nay các gói không đổi nên công cụ lấy kết quả đã lưu, đó là nhãn `tier1_cached`. Cả 4 gói đều chờ người xem vì chúng biên dịch hoặc tải binary lúc cài; công cụ không đoán bừa.
+
+Hội đồng muốn xem quét lần đầu thì đổi `--cache-dir D:\demo\bao-ve\scan-cache` thành `--cache-dir "$R\scan-cache"`. Lệnh chạy khoảng 2 phút 40 giây; trong lúc chờ, giải thích tầng 0, tầng 1 (OSV), tầng 2 (agent).
+
+Xem báo cáo và tệp công cụ ghi vào dự án:
+
+```powershell
+Get-Content D:\demo\my-app\npm-agent-report.md; Get-Content D:\demo\my-app\.npmrc
+```
+
+> Công cụ ghi báo cáo vào dự án, và đặt `ignore-scripts=true` trong `.npmrc`: từ giờ `npm install` không chạy script lạ nữa. Công cụ không chạy lệnh npm nào thay người dùng.
+
+**Bước 3. Kiểm một gói trước khi cài (1 phút):** phần `guard` ở mục 4.4. Bản 15 phút bỏ bước này.
 
 ## 5. Dự phòng khi có sự cố
 
@@ -191,9 +231,9 @@ Chọn mức thấp nhất còn chạy được, và nói rõ với hội đồn
 | Mức | Khi nào | Làm gì | Nói với hội đồng |
 | --- | --- | --- | --- |
 | A | Mọi thứ chạy | Mục 4 | — |
-| B | Không có Internet | Bỏ bước 3. Bước 2 vẫn chạy được nhờ bộ đệm; bước 4, 5, 6 không cần mạng | "Mạng phòng không vào được npm, nhóm bỏ phần kiểm gói tải từ npm." |
+| B | Không có Internet | Bỏ phần `guard`. Video, đoạn 4.2, 4.3 và sandbox không cần mạng; bước 2 ở mục 4.5 vẫn chạy được nhờ bộ đệm | "Mạng phòng không vào được npm, nhóm bỏ phần kiểm gói tải từ npm." |
 | C | Docker hoặc mô hình lỗi, máy quá chậm | Phát lại lượt đã chạy (lệnh dưới), rồi mở trình xem | "Đây là phát lại lượt chạy ngày 22/12, không gọi mô hình." |
-| D | Laptop hoặc máy chiếu không dùng được | Chiếu video `DACN_Nhom12_Demo.mp4` từ USB, tua tới mốc cần xem | "Đây là video quay ngày 20/12." |
+| D | Laptop hoặc máy chiếu không dùng được | Chiếu video từ USB, tua tới mốc cần xem | "Đây là video quay trước trên laptop của nhóm." Nói đúng ngày quay của bản đang chiếu. |
 
 Lệnh phát lại (mức C), chạy khoảng 6 giây:
 
@@ -203,7 +243,9 @@ py -3.14 -m experiments.demo_project bv-hard-1 A-LLM-X --project hard --replay -
 
 Trình xem cho mức C: trong cửa sổ số 2 bấm Ctrl+C, rồi chạy `npm-agent view --reports D:\demo\bao-ve` và mở lượt `bv-hard-1`.
 
-Mốc trong video (mức D):
+Video ở slide 22 không phát được: thoát trình chiếu, mở tệp video để sẵn ngoài màn hình nền; vẫn không được thì làm theo mục 4.5.
+
+Mốc trong video cũ ngày 20/12 (mức D, dùng khi chưa có bản mới):
 
 | Mốc | Nội dung |
 | --- | --- |
@@ -213,7 +255,7 @@ Mốc trong video (mức D):
 | 4:30 | Phần 2: dự án khó, câu lừa, gói độc giấu kỹ |
 | 6:11 | Sandbox |
 
-Bản 4–5 phút: chiếu từ 1:51 đến 2:25, rồi từ 4:30 đến hết.
+Bản 4–5 phút: chiếu từ 1:51 đến 2:25, rồi từ 4:30 đến hết. Có video mới thì thay bảng này bằng mốc của bản mới.
 
 ## 6. Lỗi thường gặp
 
@@ -224,7 +266,7 @@ Bản 4–5 phút: chiếu từ 1:51 đến 2:25, rồi từ 4:30 đến hết.
 | `doctor` báo `[!!] Ollama cục bộ` | Ollama chưa chạy | Mở ứng dụng Ollama từ Start, rồi chạy lại lệnh làm nóng |
 | Bước đầu của agent đứng lâu (trên 40 giây) | Mô hình đã bị gỡ khỏi bộ nhớ | Chờ; lần sau nhớ làm nóng với `keep_alive` |
 | `error: argument --project: expected one argument` | Thiếu mã lượt chạy sau `npm-agent demo` | Gõ lại `npm-agent demo hoi-dong-hard --project hard --reports $R` |
-| `FileExistsError` | Mã lượt chạy đã dùng trong `$R` (ví dụ chạy lại bước 4) | Đổi mã, ví dụ `hoi-dong-hard-2` |
+| `FileExistsError` | Mã lượt chạy đã dùng trong `$R` (ví dụ chạy lại đoạn 4.2) | Đổi mã, ví dụ `hoi-dong-hard-2` |
 | `guard` báo lỗi tải gói | Không có Internet | Chuyển sang mức B |
 | Chữ tiếng Việt lỗi khi `Get-Content` | Báo cáo tạo bằng bản cũ trước 20/12 | Thêm `-Encoding utf8`; báo cáo tạo bằng bản hiện tại đã có BOM |
 | Kết luận khác video (ví dụ esbuild `R7_flow` thay cho `R7_risk`) | Mô hình dao động giữa các lần chạy | Nói thẳng: đã ghi trong hạn chế; luật vẫn chuyển người xem |
